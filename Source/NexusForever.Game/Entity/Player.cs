@@ -7,8 +7,12 @@ using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
+using NexusForever.Game.Abstract.Challenges;
+using NexusForever.Game.Abstract.Reward;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
+using NexusForever.Game.Abstract.Entity.Stat;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map;
@@ -16,7 +20,10 @@ using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Map.Lock;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
+using NexusForever.Game.Abstract.Pvp;
 using NexusForever.Game.Abstract.Reputation;
+using NexusForever.Game.Abstract.Trade;
+using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Achievement;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
@@ -24,15 +31,22 @@ using NexusForever.Game.Configuration.Model;
 using NexusForever.Game.Guild;
 using NexusForever.Game.Housing;
 using NexusForever.Game.Map;
+using NexusForever.Game.Prerequisite;
 using NexusForever.Game.Reputation;
 using NexusForever.Game.Static;
 using NexusForever.Game.Static.Chat;
+using NexusForever.Game.Static.Crafting;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Guild;
+using NexusForever.Game.Static.Marketplace;
 using NexusForever.Game.Static.Option;
+using NexusForever.Game.Static.Pvp;
 using NexusForever.Game.Static.Quest;
 using NexusForever.Game.Static.RBAC;
 using NexusForever.Game.Static.Reputation;
+using NexusForever.Game.Static.PublicEvent;
+using NexusForever.Game.Static.PVP;
+using NexusForever.Game.Static.Setting;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
@@ -43,9 +57,12 @@ using NexusForever.Network.World.Entity;
 using NexusForever.Network.World.Entity.Model;
 using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Abilities;
+using NexusForever.Network.World.Message.Model.Marketplace;
 using NexusForever.Network.World.Message.Model.Chat;
 using NexusForever.Network.World.Message.Model.Info;
 using NexusForever.Network.World.Message.Model.Pregame;
+using NexusForever.Network.World.Message.Model.Housing;
+using NexusForever.Network.World.Message.Model.Pvp;
 using NexusForever.Network.World.Message.Model.Shared;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Script;
@@ -75,7 +92,7 @@ namespace NexusForever.Game.Entity
             Flags       = 0x0020,
             Innate      = 0x0080,
             Sex         = 0x0100,
-            Race        = 0x0200,
+            Race        = 0x0200
         }
 
         private static readonly ILogger log = LogManager.GetCurrentClassLogger();
@@ -159,17 +176,6 @@ namespace NexusForever.Game.Entity
         }
         private InputSets inputKeySet;
 
-        public byte InnateIndex
-        {
-            get => innateIndex;
-            set
-            {
-                innateIndex = value;
-                saveMask |= PlayerSaveMask.Innate;
-            }
-        }
-        private byte innateIndex;
-
         public override uint Level
         {
             get => base.Level;
@@ -205,10 +211,33 @@ namespace NexusForever.Game.Entity
         public bool IsSitting => currentChairGuid != null;
         private uint? currentChairGuid;
 
+        // shortcut set of the floating action bar that a spell showed (the Weapon Lockbox), 0 if there is none
+        private ushort floatingActionBarSetId;
+
+        // ShortcutType of the shortcut sets whose object is a Spell4, the ShortcutType enum only knows the client side ones (the Weapon Lockbox set 474 holds the "WL- PathSoldier" spells)
+        private const uint Spell4ShortcutType = 6u;
+
         /// <summary>
         /// Returns if <see cref="IPlayer"/> has premium signature subscription.
         /// </summary>
         public bool SignatureEnabled => Account.RbacManager.HasPermission(Permission.Signature);
+
+        public PvPFlag PvPFlags
+        {
+            get => pvpFlags;
+            set
+            {
+                pvpFlags = value;
+
+                EnqueueToVisible(new ServerUnitPvpStateChange
+                {
+                    UnitId = Guid,
+                    State  = pvpFlags
+                });
+            }
+        }
+
+        private PvPFlag pvpFlags;
 
         public IGameSession Session { get; private set; }
 
@@ -221,7 +250,19 @@ namespace NexusForever.Game.Entity
 
         public IInventory Inventory { get; private set; }
         public ICurrencyManager CurrencyManager { get; }
+
+        public IDuel Duel { get; private set; }
+        public bool IgnoreDuelRequests { get; set; }
+
+        public ITrade Trade { get; private set; }
         public IPathManager PathManager { get; private set; }
+        public IChallengeManager ChallengeManager { get; private set; }
+        public IRewardTrackManager RewardTrackManager { get; private set; }
+        public ITaxiManager TaxiManager { get; private set; }
+        public IDiscoveryManager DiscoveryManager { get; private set; }
+        public IHazardManager HazardManager { get; private set; }
+        public uint? CurrentTaxiNode { get; set; }
+        public ITradeskillManager TradeskillManager { get; private set; }
         public ITitleManager TitleManager { get; private set; }
         public ISpellManager SpellManager { get; private set; }
         public ICostumeManager CostumeManager { get; private set; }
@@ -236,7 +277,7 @@ namespace NexusForever.Game.Entity
         public IXpManager XpManager { get; private set; }
         public IReputationManager ReputationManager { get; private set; }
         public IGuildManager GuildManager { get; }
-        public IResidenceManager ResidenceManager { get; private set; }
+        public IResidenceManager ResidenceManager { get; }
         public ICinematicManager CinematicManager { get; private set; }
         public ICharacterEntitlementManager EntitlementManager { get; private set; }
         public ILogoutManager LogoutManager { get; private set; }
@@ -245,9 +286,34 @@ namespace NexusForever.Game.Entity
 
         public IVendorInfo SelectedVendorInfo { get; set; } // TODO unset this when too far away from vendor
 
+        /// <summary>
+        /// Accumulated additive vector position for the crafting discovery mini-game currently in progress at
+        /// a station - reset whenever a craft finalises or a discovery succeeds. Not persisted, purely a
+        /// runtime UI-session concern like <see cref="SelectedVendorInfo"/>.
+        /// </summary>
+        public Vector2 CraftingVector { get; set; }
+        public uint CraftingAdditiveCount { get; set; }
+        public TradeskillType? CraftingTradeskill { get; set; }
+
         private bool forceSave;
         private UpdateTimer saveTimer = new(SaveDuration);
         private PlayerSaveMask saveMask;
+
+        // the transmat terminal that the player is bound to, Recall - Transmat returns there
+        private ushort bindPointId;
+        private ushort bindWorldId;
+        private Vector3 bindPosition;
+        private bool bindExists;
+        private bool bindDirty;
+
+        // where the player left the open world: leaving an instance that was entered through a portal or a teleport returns there
+        private IMapPosition lastOpenWorldPosition;
+
+        // a mount that was summoned but is not on the map yet: PlatformGuid is only set once the player is seated and until then every summon cast would add another mount
+        private IMountEntity pendingMount;
+        private DateTime pendingMountTime;
+
+        private readonly UpdateTimer taxiDiscoveryTimer = new(TimeSpan.FromSeconds(2d));
 
         private Dictionary<Property, Dictionary<ItemSlot, /*value*/float>> itemProperties = new();
 
@@ -259,25 +325,43 @@ namespace NexusForever.Game.Entity
         private readonly IEntityFactory entityFactory;
         private readonly IMatchingManager matchingManager;
         private readonly IMatchManager matchManager;
+        private readonly ICreatureInfoManager creatureInfoManager;
+
+        private readonly IStatUpdateManager<IPlayer> statUpdateManager;
 
         public Player(
             IMovementManager movementManager,
+            IEntitySummonFactory entitySummonFactory,
+            IStatUpdateManager<IPlayer> statUpdateManager,
+            ISpellFactory spellFactory,
             IInternalMessagePublisher messagePublisher,
             IEntityFactory entityFactory,
+            ICreatureInfoManager creatureInfoManager,
             IMatchingManager matchingManager,
             IMatchManager matchManager,
             ICurrencyManager currencyManager,
-            IGuildManager guildManager)
-            : base(movementManager)
+            IGuildManager guildManager,
+            IResidenceManager residenceManager,
+            IResurrectionManager resurrectionManager,
+            IQuestManager questManager)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
-            this.messagePublisher = messagePublisher;
-            this.entityFactory    = entityFactory;
-            this.matchingManager  = matchingManager;
-            this.matchManager     = matchManager;
+            this.messagePublisher    = messagePublisher;
+
+            // TODO: can this be replaced by IEntitySummonFactory?
+            this.entityFactory       = entityFactory;
+            this.creatureInfoManager = creatureInfoManager;
+            this.matchingManager     = matchingManager;
+            this.matchManager        = matchManager;
+
+            this.statUpdateManager   = statUpdateManager;
 
             // managers
-            CurrencyManager = currencyManager;
-            GuildManager    = guildManager;
+            CurrencyManager     = currencyManager;
+            GuildManager        = guildManager;
+            ResidenceManager    = residenceManager;
+            ResurrectionManager = resurrectionManager;
+            QuestManager        = questManager;
         }
 
         #endregion
@@ -302,30 +386,39 @@ namespace NexusForever.Game.Entity
             InputKeySet       = (InputSets)model.InputKeySet;
             Faction1          = (Faction)model.FactionId;
             Faction2          = (Faction)model.FactionId;
-            innateIndex       = model.InnateIndex;
             flags             = (CharacterFlag)model.Flags;
+
+            if (model.Bind != null)
+            {
+                bindPointId  = model.Bind.BindPointId;
+                bindWorldId  = model.Bind.WorldId;
+                bindPosition = new Vector3(model.Bind.X, model.Bind.Y, model.Bind.Z);
+                bindExists   = true;
+            }
 
             CreateTime        = model.CreateTime;
             TimePlayedTotal   = model.TimePlayedTotal;
             TimePlayedLevel   = model.TimePlayedLevel;
 
-            foreach (CharacterStatModel statModel in model.Stat)
-            {
-                var statValue = new StatValue(statModel);
-                stats.Add((Stat)statModel.Stat, statValue);
-            }
+            statUpdateManager.Initialise(this);
 
-            //SetStat(Stat.Health, 1);
-            SetStat(Stat.Sheathed, 1u);
+            foreach (CharacterStatModel statModel in model.Stat)
+                stats.Add((Static.Entity.Stat)statModel.Stat, new StatValue(statModel));
+
+            SetStat(Static.Entity.Stat.Sheathed, 1u);
+
             // temp
-            SetStat(Stat.Dash, 200F);
+            SetStat(Static.Entity.Stat.Dash, 200F);
             // sprint
-            SetStat(Stat.Resource0, 500f);
+            SetStat(Static.Entity.Stat.Resource0, 500f);
 
             CalculateDefaultProperties();
             SetBaseCharacterProperties();
 
-            scriptCollection = ScriptManager.Instance.InitialiseEntityScripts<IPlayer>(this);
+            MaxInterruptArmour = 0;
+
+            scriptCollection = ScriptManager.Instance.InitialiseOwnedCollection<IPlayer>(this);
+            ScriptManager.Instance.InitialiseEntityScripts<IPlayer>(scriptCollection, this, null);
 
             // managers
             EntitlementManager      = new CharacterEntitlementManager(this, model);
@@ -335,6 +428,12 @@ namespace NexusForever.Game.Entity
             Inventory               = new Inventory(this, model);
             CurrencyManager.Initialise(this, model);
             PathManager             = new PathManager(this, model);
+            ChallengeManager        = new Challenges.ChallengeManager(this, model);
+            RewardTrackManager      = new Reward.RewardTrackManager(this, model);
+            TaxiManager             = new TaxiManager(this, model);
+            DiscoveryManager        = new DiscoveryManager(this, model);
+            HazardManager           = new HazardManager(this);
+            TradeskillManager       = new TradeskillManager(this, model);
             TitleManager            = new TitleManager(this, model);
             SpellManager            = new SpellManager(this, model);
             PetCustomisationManager = new PetCustomisationManager(this, model);
@@ -342,20 +441,20 @@ namespace NexusForever.Game.Entity
             DatacubeManager         = new DatacubeManager(this, model);
             MailManager             = new MailManager(this, model);
             ZoneMapManager          = new ZoneMapManager(this, model);
-            QuestManager            = new QuestManager(this, model);
+            QuestManager.Initialise(this, model);
             AchievementManager      = new CharacterAchievementManager(this, model);
             SupplySatchelManager    = new SupplySatchelManager(this, model);
             XpManager               = new XpManager(this, model);
             ReputationManager       = new ReputationManager(this, model);
             GuildManager.Initialise(this, model);
-            ResidenceManager        = new ResidenceManager(this);
+            ResidenceManager.Initialise(this);
             CinematicManager        = new CinematicManager(this);
 
             LogoutManager           = new LogoutManager(this);
             LogoutManager.OnTimerFinished += Logout;
 
             AppearanceManager       = new AppearanceManager(this, model);
-            ResurrectionManager     = new ResurrectionManager(this);
+            ResurrectionManager.Initalise(this);
 
             // do dependant stat balance after all stats and properties have been set
             SetDependantStatBalance(true);
@@ -388,6 +487,22 @@ namespace NexusForever.Game.Entity
             SpellManager.Update(lastTick);
             CostumeManager.Update(lastTick);
             QuestManager.Update(lastTick);
+
+            taxiDiscoveryTimer.Update(lastTick);
+            if (taxiDiscoveryTimer.HasElapsed)
+            {
+                DiscoverNearbyTaxiNodes();
+                taxiDiscoveryTimer.Reset();
+            }
+            PathManager.Update(lastTick);
+            ChallengeManager.Update(lastTick);
+            DiscoveryManager.Update(lastTick);
+            HazardManager.Update(lastTick);
+
+            // only the challenger drives the shared duel timer, otherwise it would tick twice per frame
+            if (Duel?.Challenger == this)
+                Duel.Update(lastTick);
+            ResurrectionManager.Update(lastTick);
 
             relocationTimer.Update(lastTick);
             if (relocationTimer.HasElapsed)
@@ -479,6 +594,8 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void Save(CharacterContext context)
         {
+            SaveBindPoint(context);
+
             var model = new CharacterModel
             {
                 Id = CharacterId
@@ -511,7 +628,7 @@ namespace NexusForever.Game.Entity
                     model.WorldId = (ushort)Map.Entry.Id;
                     entity.Property(p => p.WorldId).IsModified = true;
 
-                    model.WorldZoneId = (ushort)Zone.Id;
+                    model.WorldZoneId = (ushort)(Zone?.Id ?? 0);
                     entity.Property(p => p.WorldZoneId).IsModified = true;
                 }
 
@@ -533,12 +650,6 @@ namespace NexusForever.Game.Entity
                 {
                     model.Flags = (uint)Flags;
                     entity.Property(p => p.Flags).IsModified = true;
-                }
-
-                if ((saveMask & PlayerSaveMask.Innate) != 0)
-                {
-                    model.InnateIndex = InnateIndex;
-                    entity.Property(p => p.InnateIndex).IsModified = true;
                 }
 
                 if ((saveMask & PlayerSaveMask.Sex) != 0)
@@ -576,6 +687,11 @@ namespace NexusForever.Game.Entity
             Inventory.Save(context);
             CurrencyManager.Save(context);
             PathManager.Save(context);
+            TaxiManager.Save(context);
+            DiscoveryManager.Save(context);
+            RewardTrackManager.Save(context);
+            ChallengeManager.Save(context);
+            TradeskillManager.Save(context);
             TitleManager.Save(context);
             CostumeManager.Save(context);
             PetCustomisationManager.Save(context);
@@ -613,7 +729,7 @@ namespace NexusForever.Game.Entity
                     .ToList(),
                 GuildName = GuildManager.GuildAffiliation?.Name,
                 GuildType = GuildManager.GuildAffiliation?.Type ?? GuildType.None,
-                PvPFlag   = PvPFlag.Disabled,
+                PvPFlag   = PvPFlags,
 
                 // We use Group 1 as the "dominant group"
                 GroupId   = GroupAssociation
@@ -622,15 +738,6 @@ namespace NexusForever.Game.Entity
 
         public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
         {
-            IsLoading = true;
-
-            Session.EnqueueMessageEncrypted(new ServerChangeWorld
-            {
-                WorldId  = (ushort)map.Entry.Id,
-                Position = new Position(vector),
-                Yaw      = Rotation.X
-            });
-
             // this must come before OnAddToMap
             // the client UI initialises the Holomark checkboxes during OnDocumentReady
             SendCharacterFlagsUpdated();
@@ -640,22 +747,25 @@ namespace NexusForever.Game.Entity
             // resummon vanity pet if it existed before teleport
             if (pendingTeleport?.VanityPetId != null)
             {
-                var pet = entityFactory.CreateEntity<IPetEntity>();
-                pet.Initialise(this, pendingTeleport.VanityPetId.Value);
-
-                var position = new MapPosition
+                ICreatureInfo creatureInfo = creatureInfoManager.GetCreatureInfo(pendingTeleport.VanityPetId.Value);
+                if (creatureInfo != null)
                 {
-                    Position = Position
-                };
-
-                if (map.CanEnter(pet, position))
-                    map.EnqueueAdd(pet, position);
+                    // TODO: this should really be replaced with EntitySummonFactory
+                    var pet = entityFactory.CreateEntity<IPetEntity>();
+                    pet.Initialise(this, creatureInfo);
+                    pet.AddToMap(map, Position);
+                }
             }
 
             SendPacketsAfterAddToMap();
 
             if (!IsAlive)
-                OnDeath();
+            {
+                if (pendingTeleport.Resurrect)
+                    Map.Resurrect(ResurrectionType.WakeHere, this);
+                else
+                    OnDeath(null);
+            }
 
             if (PreviousMap == null)
                 OnLogin();
@@ -667,7 +777,10 @@ namespace NexusForever.Game.Entity
             }).FireAndForgetAsync();
         }
 
-        public override void OnRelocate(Vector3 vector)
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> is relocated.
+        /// </summary>
+        protected override void OnRelocate(Vector3 vector)
         {
             base.OnRelocate(vector);
             saveMask |= PlayerSaveMask.Location;
@@ -697,10 +810,22 @@ namespace NexusForever.Game.Entity
                     });
                 }
 
-                QuestManager.ObjectiveUpdate(QuestObjectiveType.EnterZone, Zone.Id, 1);
+                // entering a zone also counts as entering every zone above it, eg. quest 6844 "The Path to Celestion" asks for
+                // Greenbough Glen (1558) while the portal lands in its sub-zone Glenview's Bulwark (1569)
+                // TODO: not verified against retail, which may only credit the zone the player actually stands in
+                WorldZoneEntry enteredZone = Zone;
+                for (int depth = 0; enteredZone != null && depth < 8; depth++)
+                {
+                    QuestManager.ObjectiveUpdate(QuestObjectiveType.EnterZone, enteredZone.Id, 1);
+                    enteredZone = enteredZone.ParentZoneId != 0u
+                        ? GameTableManager.Instance.WorldZone.GetEntry(enteredZone.ParentZoneId)
+                        : null;
+                }
             }
 
             ZoneMapManager.OnZoneUpdate();
+            PathManager.OnZoneUpdate();
+            ChallengeManager.OnZoneUpdate();
 
             messagePublisher.PublishAsync(new PlayerWorldZoneUpdatedMessage
             {
@@ -715,10 +840,13 @@ namespace NexusForever.Game.Entity
 
             SendInGameTime();
             PathManager.SendInitialPackets();
+            RewardTrackManager.SendInitialPackets();
+            TradeskillManager.SendInitialPackets();
+            TaxiManager.SendInitialPackets();
             BuybackManager.Instance.SendBuybackItems(this);
 
             ResidenceManager.SendHousingBasics();
-            Session.EnqueueMessageEncrypted(new ServerHousingNeighbors());
+            Session.EnqueueMessageEncrypted(new ServerHousingNeighbours());
             Session.EnqueueMessageEncrypted(new ServerInstanceSettings() { ClientEntitySendUpdateInterval = 125 });
 
             SetControl(this);
@@ -726,50 +854,54 @@ namespace NexusForever.Game.Entity
             CostumeManager.SendInitialPackets();
             Account.CostumeManager.SendInitialPackets();
 
-            var playerCreate = new ServerPlayerCreate
+            if (PreviousMap == null)
             {
-                ItemProficiencies = GetItemProficiencies(),
-                FactionData       = new ServerPlayerCreate.Faction
+                var playerCreate = new ServerPlayerCreate
                 {
-                    FactionId          = Faction1, // This does not do anything for the player's "main" faction. Exiles/Dominion
-                    FactionReputations = ReputationManager
-                        .Select(r => new ServerPlayerCreate.Faction.FactionReputation
-                        {
-                            FactionId = r.Id,
-                            Value     = r.Amount
-                        })
-                        .ToList()
-                },
-                ActiveCostumeIndex    = CostumeManager.CostumeIndex ?? -1,
-                InputKeySet           = (uint)InputKeySet,
-                CharacterEntitlements = EntitlementManager
-                    .Select(e => new ServerPlayerCreate.CharacterEntitlement
+                    ItemProficiencies = GetItemProficiencies(),
+                    FactionData       = new ServerPlayerCreate.Faction
                     {
-                        Entitlement = e.Type,
-                        Count       = e.Amount
-                    })
-                    .ToList(),
-                TradeskillMaterials   = SupplySatchelManager.BuildNetworkPacket(),
-                Xp                    = XpManager.TotalXp,
-                RestBonusXp           = XpManager.RestBonusXp
-            };
+                        FactionId          = Faction1, // This does not do anything for the player's "main" faction. Exiles/Dominion
+                        FactionReputations = ReputationManager
+                            .Select(r => new ServerPlayerCreate.Faction.FactionReputation
+                            {
+                                FactionId = r.Id,
+                                Value     = r.Amount
+                            })
+                            .ToList()
+                    },
+                    ActiveCostumeIndex    = CostumeManager.CostumeIndex ?? -1,
+                    BindPointId           = bindPointId,
+                    InputKeySet           = (uint)InputKeySet,
+                    CharacterEntitlements = EntitlementManager
+                        .Select(e => new ServerPlayerCreate.CharacterEntitlement
+                        {
+                            Entitlement = e.Type,
+                            Count       = e.Amount
+                        })
+                        .ToList(),
+                    TradeskillMaterials   = SupplySatchelManager.BuildNetworkPacket(),
+                    Xp                    = XpManager.TotalXp,
+                    RestBonusXp           = XpManager.RestBonusXp
+                };
 
-            foreach (ICurrency currency in CurrencyManager)
-                playerCreate.Money[(byte)currency.Id - 1] = currency.Amount;
+                foreach (ICurrency currency in CurrencyManager)
+                    playerCreate.Money[(byte)currency.Id - 1] = currency.Amount;
 
-            foreach (IItem item in Inventory
-                .Where(b => b.Location != InventoryLocation.Ability)
-                .SelectMany(i => i))
-            {
-                playerCreate.Inventory.Add(new InventoryItem
+                foreach (IItem item in Inventory
+                    .Where(b => b.Location != InventoryLocation.Ability)
+                    .SelectMany(i => i))
                 {
-                    Item   = item.Build(),
-                    Reason = ItemUpdateReason.NoReason
-                });
-            }
+                    playerCreate.Inventory.Add(new InventoryItem
+                    {
+                        Item   = item.Build(),
+                        Reason = ItemUpdateReason.NoReason
+                    });
+                }
 
-            playerCreate.SpecIndex = SpellManager.ActiveActionSet;
-            Session.EnqueueMessageEncrypted(playerCreate);
+                playerCreate.SpecIndex = SpellManager.ActiveActionSet;
+                Session.EnqueueMessageEncrypted(playerCreate);
+            }
 
             TitleManager.SendTitles();
             SpellManager.SendInitialPackets();
@@ -782,11 +914,6 @@ namespace NexusForever.Game.Entity
             AchievementManager.SendInitialPackets(null);
             Account.RewardPropertyManager.SendInitialPackets();
             ResurrectionManager.SendInitialPackets();
-
-            Session.EnqueueMessageEncrypted(new ServerStanceChanged
-            {
-                InnateIndex = InnateIndex
-            });
 
             Session.EnqueueMessageEncrypted(new ServerPhaseVisibilityWorldLocation
             {
@@ -804,18 +931,51 @@ namespace NexusForever.Game.Entity
             return (ItemProficiency)classEntry.StartingItemProficiencies;
         }
 
-        public override void OnRemoveFromMap()
+        protected override void OnRemoveFromMap()
         {
+            Duel?.OnParticipantRemoved(this);
+            Trade?.OnParticipantRemoved(this);
+
             DestroyDependents();
             base.OnRemoveFromMap();
         }
 
-        public override void AddVisible(IGridEntity entity)
+        /// <summary>
+        /// Returns if <see cref="IGridEntity"/> can see supplied <see cref="IGridEntity"/>.
+        /// </summary>
+        protected override bool CanSeeEntity(IGridEntity entity)
+        {
+            // a "Discovery" that this character uncovered is gone for them, not for the others
+            if (entity is IWorldEntity discovery && DiscoveryManager.HasUncovered(discovery))
+                return false;
+
+            bool? canSeeMe = entity.InvokeScriptCollection<bool, ICanSeeMeScript>(c => c.CanSeeMe(this));
+            if (canSeeMe != null && !canSeeMe.Value)
+                return false;
+
+            // TODO: implement me...
+            /*if (entity is IWorldEntity worldEntity && worldEntity.CreatureInfo != null)
+            {
+                if (worldEntity.CreatureInfo.PrerequisiteVisibilityEntry != null
+                    && !PrerequisiteManager.Instance.Meets(this, worldEntity.CreatureInfo.PrerequisiteVisibilityEntry.Id))
+                        return false;
+            }*/
+
+            return base.CanSeeEntity(entity);
+        }
+
+        /// <summary>
+        /// Add tracked <see cref="IGridEntity"/> that is in vision range.
+        /// </summary>
+        protected override void AddVisible(IGridEntity entity)
         {
             base.AddVisible(entity);
 
             if (entity is IWorldEntity worldEntity)
+            {
                 Session.EnqueueMessageEncrypted(worldEntity.BuildCreatePacket(IsLoading));
+                PathManager?.OnEntityVisible(worldEntity);
+            }
 
             if (entity is IPlayer playerEntity)
                 Session.EnqueueMessageEncrypted(new ServerSetUnitPathType
@@ -843,7 +1003,10 @@ namespace NexusForever.Game.Entity
             }
         }
 
-        public override void RemoveVisible(IGridEntity entity)
+        /// <summary>
+        /// Remove tracked <see cref="IGridEntity"/> that is no longer in vision range.
+        /// </summary>
+        protected override void RemoveVisible(IGridEntity entity)
         {
             base.RemoveVisible(entity);
 
@@ -966,6 +1129,11 @@ namespace NexusForever.Game.Entity
             IsOnline = true;
             forceSave = true;
 
+            Session.EnqueueMessageEncrypted(new ServerMarketplaceStatus
+            {
+                Status = MarketplaceStatus.CommoditiesDisabled // commodity exchange isn't implemented yet
+            });
+
             messagePublisher.PublishAsync(new PlayerLoggedInMessage
             {
                 Identity  = Identity.ToInternalIdentity(),
@@ -988,8 +1156,10 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Returns if <see cref="IPlayer"/> can teleport.
         /// </summary>
-        public bool CanTeleport() => pendingTeleport == null;
+        public bool CanTeleport() => pendingTeleport == null && !pendingLocalTeleport;
+
         private PendingTeleport pendingTeleport;
+        private bool pendingLocalTeleport;
 
         /// <summary>
         /// Teleport <see cref="IPlayer"/> to supplied location.
@@ -1048,19 +1218,210 @@ namespace NexusForever.Game.Entity
             {
                 Reason      = reason,
                 MapPosition = mapPosition,
-                VanityPetId = vanityPetId
+                VanityPetId = vanityPetId,
+                Resurrect   = reason == TeleportReason.EndMatch && !IsAlive
             };
 
             SetControl(null);
 
-            MapManager.Instance.AddToMap(this, mapPosition);
+            IMapPosition source = null;
+            if (Map != null)
+            {
+                source = new MapPosition
+                {
+                    Info = new MapInfo
+                    {
+                        Entry   = Map.Entry,
+                        MapLock = (Map as IMapInstance)?.MapLock
+                    },
+                    Position = Position
+                };
+            }
+
+            // where leaving an instance returns the player to, see GetOpenWorldReturnPosition
+            if (source != null && Map is not IMapInstance)
+                lastOpenWorldPosition = source;
+
+            MapManager.Instance.AddToMap(this, source, mapPosition, OnAddToMap, OnTeleportToFailed, OnTeleportToFailed);
+
             log.Trace($"Teleporting {Name}({CharacterId}) to map: {mapPosition.Info.Entry.Id}, instance: {mapPosition.Info.MapLock?.InstanceId ?? null}.");
+        }
+
+        private void SaveBindPoint(CharacterContext context)
+        {
+            if (!bindDirty)
+                return;
+
+            var model = new CharacterBindModel
+            {
+                Id          = CharacterId,
+                BindPointId = bindPointId,
+                WorldId     = bindWorldId,
+                X           = bindPosition.X,
+                Y           = bindPosition.Y,
+                Z           = bindPosition.Z
+            };
+
+            if (!bindExists)
+                context.Add(model);
+            else
+            {
+                EntityEntry<CharacterBindModel> entity = context.Attach(model);
+                entity.Property(p => p.BindPointId).IsModified = true;
+                entity.Property(p => p.WorldId).IsModified     = true;
+                entity.Property(p => p.X).IsModified           = true;
+                entity.Property(p => p.Y).IsModified           = true;
+                entity.Property(p => p.Z).IsModified           = true;
+            }
+
+            bindExists = true;
+            bindDirty  = false;
+        }
+
+        /// <summary>
+        /// Bind <see cref="IPlayer"/> to the supplied bind point (transmat terminal), Recall - Transmat returns here.
+        /// </summary>
+        public void SetBindPoint(ushort bindPointId, ushort worldId, Vector3 position)
+        {
+            this.bindPointId = bindPointId;
+            bindWorldId      = worldId;
+            bindPosition     = position;
+            bindDirty        = true;
+
+            // the client only offers Recall - Transmat once it knows a bind point (ServerPlayerCreate sends the same value at login)
+            Session.EnqueueMessageEncrypted(new NexusForever.Network.World.Message.Model.Player.ServerBindPoint
+            {
+                BindPointId = bindPointId
+            });
+        }
+
+        /// <summary>
+        /// Return the world and position of the bind point, false if <see cref="IPlayer"/> has never bound.
+        /// </summary>
+        public bool TryGetBindPoint(out ushort worldId, out Vector3 position)
+        {
+            worldId  = bindWorldId;
+            position = bindPosition;
+            return bindExists || bindDirty;
+        }
+
+        /// <summary>
+        /// Return where leaving an instance takes <see cref="IPlayer"/>, where they left the open world, else their bind point, else null.
+        /// </summary>
+        public IMapPosition GetOpenWorldReturnPosition()
+        {
+            if (lastOpenWorldPosition != null)
+                return lastOpenWorldPosition;
+
+            if (!TryGetBindPoint(out ushort worldId, out Vector3 position))
+                return null;
+
+            WorldEntry entry = GameTableManager.Instance.World.GetEntry(worldId);
+            if (entry == null)
+                return null;
+
+            return new MapPosition
+            {
+                Info     = new MapInfo { Entry = entry },
+                Position = position
+            };
+        }
+
+        /// <summary>
+        /// Return true if a kiosk of the supplied taxi node is visible and within range of <see cref="IPlayer"/>.
+        /// </summary>
+        public bool IsNearTaxiNode(uint taxiNodeId, float range)
+        {
+            return visibleEntities.Values
+                .OfType<IWorldEntity>()
+                .Any(e => e.CreatureInfo?.Entry?.TaxiNodeId == taxiNodeId
+                    && Vector3.DistanceSquared(e.Position, Position) <= range * range);
+        }
+
+        /// <summary>
+        /// Discover the taxi kiosks (Creature2.taxiNodeId) that <see cref="IPlayer"/> is standing near.
+        /// </summary>
+        private void DiscoverNearbyTaxiNodes()
+        {
+            const float discoveryRange = 30f;
+
+            foreach (IWorldEntity kiosk in visibleEntities.Values.OfType<IWorldEntity>().ToList())
+            {
+                uint taxiNodeId = kiosk.CreatureInfo?.Entry?.TaxiNodeId ?? 0u;
+                if (taxiNodeId == 0u || TaxiManager.IsDiscovered(taxiNodeId))
+                    continue;
+
+                if (Vector3.DistanceSquared(kiosk.Position, Position) <= discoveryRange * discoveryRange)
+                    TaxiManager.Discover(taxiNodeId);
+            }
+        }
+
+        /// <summary>
+        /// Show loading screen for supplied <see cref="IMapPosition"/>.
+        /// </summary>
+        public void ShowLoadingScreen(IMapPosition position)
+        {
+            IsLoading = true;
+
+            Session.EnqueueMessageEncrypted(new ServerChangeWorld
+            {
+                WorldId  = (ushort)position.Info.Entry.Id,
+                Position = new Position(position.Position)
+            });
+        }
+
+        /// <summary>
+        /// Teleport <see cref="IPlayer"/> to supplied location.
+        /// </summary>
+        public void TeleportToLocal(Vector3 position, bool showLoadingScreen = true, Action<Vector3> callback = null)
+        {
+            if (!CanTeleport())
+            {
+                SendGenericError(GenericError.InstanceTransferPending);
+                return;
+            }
+
+            pendingLocalTeleport = true;
+
+            if (showLoadingScreen)
+                Session.EnqueueMessageEncrypted(new ServerLoadingScreen());
+
+            if (callback != null)
+            {
+                RelocateOnMap(position, (vector) =>
+                {
+                    OnTeleportToLocal(vector);
+                    callback.Invoke(vector);
+                });
+            }
+            else
+                RelocateOnMap(position, OnTeleportToLocal);
+
+            log.Trace($"Teleporting {Name}({CharacterId}) to location {position.X}, {position.Y}, {position.Z}.");
+        }
+
+        private void OnTeleportToLocal(Vector3 position)
+        {
+            SetControl(null);
+
+            MovementManager.SetPosition(position, false);
+            MovementManager.BroadcastNetworkEntityCommands();
+
+            SetControl(this);
+
+            if (VanityPetGuid != null)
+            {
+                IPetEntity pet = Map.GetEntity<IPetEntity>(VanityPetGuid.Value);
+                pet?.RelocateOnMap(position);
+            }
+
+            pendingLocalTeleport = false;
         }
 
         /// <summary>
         /// Invoked when <see cref="IPlayer"/> teleport fails.
         /// </summary>
-        public void OnTeleportToFailed(GenericError error)
+        private void OnTeleportToFailed(GenericError error)
         {
             if (Map != null)
             {
@@ -1084,6 +1445,16 @@ namespace NexusForever.Game.Entity
             }
         }
 
+        private void OnTeleportToFailed(Exception ex)
+        {
+            Session.EnqueueMessageEncrypted(new ServerForceKick
+            {
+                Reason = ForceKickReason.WorldDisconnect
+            });
+
+            log.Trace(ex, $"Exception occured during teleport for {Name}({CharacterId}), client will be disconnected!");
+        }
+
         /// <summary>
         /// Invoked when <see cref="IPlayer""/> has finished loading and is ready to enter world.
         /// </summary>
@@ -1099,7 +1470,18 @@ namespace NexusForever.Game.Entity
 
             pendingTeleport = null;
             IsLoading = false;
+
+            PathManager.OnEnteredWorld();
+
+            Action callback = EnteredWorldCallback;
+            EnteredWorldCallback = null;
+            callback?.Invoke();
         }
+
+        /// <summary>
+        /// Invoked once, immediately after the next <see cref="OnEnteredWorld"/>, then cleared.
+        /// </summary>
+        public Action EnteredWorldCallback { get; set; }
 
         /// <summary>
         /// Used to send the current in game time to this player
@@ -1172,6 +1554,60 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
+        /// Show the floating action bar of the supplied <see cref="ActionBarShortcutSetEntry"/> to <see cref="IPlayer"/>.
+        /// </summary>
+        public void ShowFloatingActionBar(ushort shortcutSetId)
+        {
+            floatingActionBarSetId = shortcutSetId;
+
+            Session.EnqueueMessageEncrypted(new ServerShowActionBar
+            {
+                ShortcutSet            = ShortcutSet.FloatingSpellBar,
+                ActionBarShortcutSetId = shortcutSetId,
+                AssociatedUnitId       = Guid
+            });
+        }
+
+        /// <summary>
+        /// Hide the floating action bar of the supplied <see cref="ActionBarShortcutSetEntry"/> from <see cref="IPlayer"/> if it is the one shown.
+        /// </summary>
+        public void HideFloatingActionBar(ushort shortcutSetId)
+        {
+            if (floatingActionBarSetId == 0 || floatingActionBarSetId != shortcutSetId)
+                return;
+
+            floatingActionBarSetId = 0;
+
+            // TODO: a shortcut set 0 is guessed to hide the bar, no sniff shows how the retail server ends the bar of a spell
+            Session.EnqueueMessageEncrypted(new ServerShowActionBar
+            {
+                ShortcutSet            = ShortcutSet.FloatingSpellBar,
+                ActionBarShortcutSetId = 0,
+                AssociatedUnitId       = Guid
+            });
+        }
+
+        /// <summary>
+        /// Returns the Spell4 of the supplied button of the floating action bar shown to <see cref="IPlayer"/> by a spell, 0 if there is none.
+        /// </summary>
+        public uint GetFloatingBarSpell(byte index)
+        {
+            if (floatingActionBarSetId == 0 || index >= 12)
+                return 0u;
+
+            ActionBarShortcutSetEntry set = GameTableManager.Instance.ActionBarShortcutSet.GetEntry(floatingActionBarSetId);
+            if (set == null)
+                return 0u;
+
+            uint[] types = [set.ShortcutType00, set.ShortcutType01, set.ShortcutType02, set.ShortcutType03, set.ShortcutType04, set.ShortcutType05,
+                set.ShortcutType06, set.ShortcutType07, set.ShortcutType08, set.ShortcutType09, set.ShortcutType10, set.ShortcutType11];
+            uint[] objects = [set.ObjectId00, set.ObjectId01, set.ObjectId02, set.ObjectId03, set.ObjectId04, set.ObjectId05,
+                set.ObjectId06, set.ObjectId07, set.ObjectId08, set.ObjectId09, set.ObjectId10, set.ObjectId11];
+
+            return types[index] == Spell4ShortcutType ? objects[index] : 0u;
+        }
+
+        /// <summary>
         /// Send <see cref="GenericError"/> to <see cref="IPlayer"/>.
         /// </summary>
         public void SendGenericError(GenericError error)
@@ -1208,7 +1644,26 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public bool CanMount()
         {
+            if (pendingMount != null)
+            {
+                // the map adds the mount on its next update and PlatformGuid is only set once the player is seated, until then every summon cast would add another mount;
+                // give up on a mount that never arrives
+                if (pendingMount.Map == null && DateTime.UtcNow - pendingMountTime < TimeSpan.FromSeconds(10d))
+                    return false;
+
+                pendingMount = null;
+            }
+
             return PlatformGuid == null && pendingTeleport == null;
+        }
+
+        /// <summary>
+        /// Remember a mount that was summoned but is not on the map yet, <see cref="CanMount"/> refuses another summon until it is.
+        /// </summary>
+        public void SetPendingMount(IMountEntity mount)
+        {
+            pendingMount     = mount;
+            pendingMountTime = DateTime.UtcNow;
         }
 
         /// <summary>
@@ -1219,8 +1674,22 @@ namespace NexusForever.Game.Entity
             if (PlatformGuid == null)
                 return;
 
-            IVehicleEntity vehicle = GetVisible<IVehicleEntity>(PlatformGuid.Value);
-            vehicle?.PassengerRemove(this);
+            // the platform may be an entity that is not a vehicle (the Dominion shuttles of Camp Icefury, a platform that a player walks in: casting there threw an InvalidCastException)
+            IWorldEntity platform = GetVisible<IWorldEntity>(PlatformGuid.Value);
+            if (platform is IVehicleEntity vehicle && vehicle.GetPassenger(Guid) != null)
+            {
+                vehicle.PassengerRemove(this);
+                return;
+            }
+
+            // the vehicle is gone or no longer carries the player (a platform that is not a vehicle is not one of these: the player just stands on it): without this the player stays mounted on
+            // nothing and the client refuses to resurrect a dead player that is still mounted (the contribution of djjuno, NexusForever pull request 599)
+            if (platform == null || platform is IVehicleEntity)
+            {
+                log.Debug($"{Name} dismounted from vehicle {PlatformGuid.Value}, which is gone or no longer carries them.");
+                SetPlatform(null);
+                SetControl(this);
+            }
         }
 
         /// <summary>
@@ -1419,7 +1888,7 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="IWorldEntity"/> has a <see cref="Stat"/> updated.
         /// </summary>
-        protected override void OnStatUpdate(IStatValue statValue)
+        protected override void OnStatUpdate(IStatValue statValue, float previousValue)
         {
             messagePublisher.PublishAsync(new PlayerStatUpdatedMessage
             {
@@ -1434,11 +1903,33 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public override bool CanAttack(IUnitEntity target)
         {
-            // TODO: Disable when PvP is available.
-            if (target is IPlayer)
-                return false;
+            if (target is IPlayer player)
+            {
+                // an active duel always allows the participants to fight each other, regardless of PvP flags
+                if (Duel != null && Duel.State == DuelState.Active && Duel.IsParticipant(player))
+                    return true;
+
+                if (player.PvPFlags == PvPFlag.Disabled)
+                    return false;
+            }
 
             return base.CanAttack(target);
+        }
+
+        /// <summary>
+        /// Set the <see cref="IDuel"/> this <see cref="IPlayer"/> is currently a participant of.
+        /// </summary>
+        public void SetDuel(IDuel duel)
+        {
+            Duel = duel;
+        }
+
+        /// <summary>
+        /// Set the <see cref="ITrade"/> this <see cref="IPlayer"/> is currently a participant of.
+        /// </summary>
+        public void SetTrade(ITrade trade)
+        {
+            Trade = trade;
         }
 
         /// <summary>
@@ -1447,9 +1938,22 @@ namespace NexusForever.Game.Entity
         /// <remarks>
         /// If the <see cref="DamageType"/> is <see cref="DamageType.Heal"/> amount is added to current health otherwise subtracted.
         /// </remarks>
-        public override void ModifyHealth(uint amount, DamageType type, IUnitEntity source)
+        public override void ModifyHealth(uint amount, DamageType? type, IUnitEntity source)
         {
+            // duels are non-lethal: cap the losing participant at 1 health instead of letting them actually die
+            if (type != DamageType.Heal && amount >= Health
+                && Duel != null && Duel.State == DuelState.Active && source is IPlayer sourcePlayer && Duel.IsParticipant(sourcePlayer))
+            {
+                amount = Health - 1;
+                Duel.OnParticipantDefeated(this);
+            }
+
             base.ModifyHealth(amount, type, source);
+
+            if (type == DamageType.Heal)
+                Map.PublicEventManager.UpdateStat(this, PublicEventStat.HealingReceived, amount);
+            else if (type != null)
+                Map.PublicEventManager.UpdateStat(this, PublicEventStat.DamageReceived, amount);
 
             Session.EnqueueMessageEncrypted(new ServerPlayerHealthUpdate
             {
@@ -1467,38 +1971,32 @@ namespace NexusForever.Game.Entity
                 OnResurrection(source);
         }
 
-        protected override void OnDeath()
+        protected override void OnDeath(IUnitEntity killer)
         {
-            base.OnDeath();
+            base.OnDeath(killer);
 
             Dismount();
             RemoveControlUnit();
 
-            // TODO: Replace with DelayEvent (of 2 seconds) with map updates.
+            UpdateRangeChecks();
 
-            IGhostEntity ghost = entityFactory.CreateEntity<IGhostEntity>();
-            ghost.Initialise(this);
-
-            Map.EnqueueAdd(ghost, new MapPosition
-            {
-                Info = new MapInfo
-                {
-                    Entry   = Map.Entry,
-                    MapLock = Map is IMapInstance instance ? instance.MapLock : null
-                },
-                Position = Position
-            });
+            Map.PublicEventManager.UpdateStat(this, PublicEventStat.Deaths, 1);
+            Map.OnDeath(this);
         }
 
         protected override void RewardKiller(IPlayer player)
         {
-            // TODO: handle PvP rewards
+            // sémantique de `data` non documentée dans aucune table de jeu trouvée à ce jour - 0u est un
+            // placeholder, pas une valeur confirmée. À vérifier/ajuster si une vraie donnée apparaît.
+            player.QuestManager.ObjectiveUpdate(QuestObjectiveType.PvPKills, 0u, 1u);
         }
 
         protected void OnResurrection(IUnitEntity resurrector)
         {
             DeathState = null;
             RemoveControlUnit();
+
+            UpdateRangeChecks();
         }
     }
 }

@@ -112,6 +112,53 @@ namespace NexusForever.Game.Achievement
         }
 
         /// <summary>
+        /// Add to the progress of the achievement with the supplied id for <see cref="IPlayer"/>, completing it when it is reached.
+        /// </summary>
+        public void UpdateAchievement(IPlayer target, ushort id, uint count = 1u)
+        {
+            IAchievementInfo info = GlobalAchievementManager.Instance.GetAchievement(id);
+            if (info == null || info.ChecklistEntries.Count != 0 || HasCompletedAchievement(id))
+                return;
+
+            if (DisableManager.Instance.IsDisabled(DisableType.Achievement, id) || !CanUpdateAchievement(target, info.Entry, 0u, 0u))
+                return;
+
+            IAchievement achievement = GetAchievement(id);
+            achievement.Data0 += count;
+
+            if (achievement.IsComplete())
+                CompleteAchievement(achievement);
+
+            SendAchievementUpdate(achievement);
+        }
+
+        /// <summary>
+        /// Tick one entry (the bit) of the checklist of the achievement with the supplied id for <see cref="IPlayer"/>, completing it when all of its entries are.
+        /// </summary>
+        public void UpdateChecklist(IPlayer target, ushort id, uint bit)
+        {
+            IAchievementInfo info = GlobalAchievementManager.Instance.GetAchievement(id);
+            if (info == null || info.ChecklistEntries.All(e => e.Bit != bit) || HasCompletedAchievement(id))
+                return;
+
+            if (DisableManager.Instance.IsDisabled(DisableType.Achievement, id))
+                return;
+
+            IAchievement achievement = GetAchievement(id);
+
+            uint mask = 1u << (int)bit;
+            if ((achievement.Data0 & mask) != 0u)
+                return;
+
+            achievement.Data0 |= mask;
+
+            if (achievement.IsComplete())
+                CompleteAchievement(achievement);
+
+            SendAchievementUpdate(achievement);
+        }
+
+        /// <summary>
         /// Update or complete any achievements of <see cref="AchievementType"/> as <see cref="IPlayer"/> with supplied object ids.
         /// </summary>
         public abstract void CheckAchievements(IPlayer target, AchievementType type, uint objectId, uint objectIdAlt = 0u, uint count = 1u);
@@ -123,8 +170,14 @@ namespace NexusForever.Game.Achievement
         {
             var updates = new List<IAchievement>();
             foreach (IAchievementInfo info in achievements)
+            {
+                // the few quest checklists without entries are granted by scripts: with no object ids to match they would count every quest
+                if ((AchievementType)info.Entry.AchievementTypeId == AchievementType.QuestChecklist && info.ChecklistEntries.Count == 0)
+                    continue;
+
                 if (CheckAchievement(target, info, objectId, objectIdAlt, count))
                     updates.Add(GetAchievement(info.Id));
+            }
 
             if (updates.Count != 0)
                 SendAchievementUpdate(updates);

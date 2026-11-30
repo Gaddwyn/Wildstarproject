@@ -47,6 +47,7 @@ namespace NexusForever.Game.Entity.Movement.Command
             sc.AddTransient<PositionKeysCommand>();
             sc.AddTransient<PositionPathCommand>();
             sc.AddTransient<PositionSplineCommand>();
+            sc.AddTransient<PositionProjectileCommand>();
 
             sc.AddTransient<IRotationCommandGroup, RotationCommandGroup>();
             sc.AddSingleton<IFactoryInterface<IRotationCommand>, FactoryInterface<IRotationCommand>>();
@@ -56,6 +57,7 @@ namespace NexusForever.Game.Entity.Movement.Command
             sc.AddTransient<RotationFaceUnitCommand>();
             sc.AddTransient<RotationKeysCommand>();
             sc.AddTransient<RotationSpinCommand>();
+            sc.AddTransient<RotationSplineCommand>();
 
             sc.AddTransient<IScaleCommandGroup, ScaleCommandGroup>();
             sc.AddSingleton<IFactoryInterface<IScaleCommand>, FactoryInterface<IScaleCommand>>();
@@ -76,6 +78,7 @@ namespace NexusForever.Game.Entity.Movement.Command
             sc.AddSingleton<IFactoryInterface<IVelocityCommand>, FactoryInterface<IVelocityCommand>>();
             sc.AddTransient<VelocityCommand>();
             sc.AddTransient<VelocityDefaultsCommand>();
+            sc.AddTransient<VelocityKeysCommand>();
         }
     }
 }

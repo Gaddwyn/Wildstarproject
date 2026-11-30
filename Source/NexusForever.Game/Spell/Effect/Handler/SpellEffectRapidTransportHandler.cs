@@ -1,0 +1,93 @@
+﻿using System.Numerics;
+using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Effect;
+using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Target;
+using NexusForever.Game.Static.AccountInventory;
+using NexusForever.Game.Static.Entity;
+using NexusForever.Game.Static.Spell;
+using NexusForever.Game.Static.Spell.Effect;
+using NexusForever.GameTable;
+using NexusForever.GameTable.Model;
+using NexusForever.Shared;
+using NexusForever.Game.Entity;
+
+namespace NexusForever.Game.Spell.Effect.Handler
+{
+    [SpellEffectHandler(SpellEffectType.RapidTransport)]
+    public class SpellEffectRapidTransportHandler : ISpellEffectApplyHandler<ISpellEffectDefaultData>
+    {
+        #region Dependency Injection
+
+        private readonly IGameTableManager gameTableManager;
+        private readonly IRapidTransportCostCalculator rapidTransportCostCalculator;
+
+        public SpellEffectRapidTransportHandler(
+            IGameTableManager gameTableManager,
+            IRapidTransportCostCalculator rapidTransportCostCalculator)
+        {
+            this.gameTableManager             = gameTableManager;
+            this.rapidTransportCostCalculator = rapidTransportCostCalculator;
+        }
+
+        #endregion
+
+        /// <summary>
+        /// Handle <see cref="ISpell"/> effect apply on <see cref="IUnitEntity"/> target.
+        /// </summary>
+        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectDefaultData data)
+        {
+            if (executionContext.Spell.Parameters.TaxiNode == null)
+                return SpellEffectExecutionResult.Ok;
+
+            TaxiNodeEntry taxiNodeEntry = gameTableManager.TaxiNode.GetEntry(executionContext.Spell.Parameters.TaxiNode.Value);
+            if (taxiNodeEntry == null)
+                return SpellEffectExecutionResult.Ok;
+
+            WorldLocation2Entry worldLocationEntry = gameTableManager.WorldLocation2.GetEntry(taxiNodeEntry.WorldLocation2Id);
+            if (worldLocationEntry == null)
+                return SpellEffectExecutionResult.Ok;
+
+            GameFormulaEntry spellEntry = gameTableManager.GameFormula.GetEntry(1307);
+            if (spellEntry == null)
+                return SpellEffectExecutionResult.Ok;
+
+            if (target is not IPlayer player)
+                return SpellEffectExecutionResult.Ok;
+
+            if (!player.CanTeleport())
+                return SpellEffectExecutionResult.Ok;
+
+            if (player.SpellManager.GetSpellCooldown(spellEntry.Dataint0) > 0d)
+            {
+                ulong? serviceTokenPrice = rapidTransportCostCalculator.CalculateServiceTokenCost(executionContext.Spell.Parameters.TaxiNode.Value);
+                if (serviceTokenPrice == null)
+                    return SpellEffectExecutionResult.Ok;
+
+                if (!player.Account.CurrencyManager.CanAfford(AccountCurrencyType.ServiceToken, serviceTokenPrice.Value))
+                    return SpellEffectExecutionResult.Ok;
+
+                player.Account.CurrencyManager.CurrencySubtractAmount(AccountCurrencyType.ServiceToken, serviceTokenPrice.Value);
+            }
+            else
+            {
+                ulong? creditPrice = rapidTransportCostCalculator.CalculateCreditCost(executionContext.Spell.Parameters.TaxiNode.Value, player.Map.Entry.Id, player.Position);
+                if (creditPrice == null)
+                    return SpellEffectExecutionResult.Ok;
+
+                if (!player.CurrencyManager.CanAfford(CurrencyType.Credits, creditPrice.Value))
+                    return SpellEffectExecutionResult.Ok;
+
+                player.CurrencyManager.CurrencySubtractAmount(CurrencyType.Credits, creditPrice.Value);
+            }
+
+            // flies the player there aboard a server-driven shuttle when the start/end kiosks allow it, otherwise
+            // falls back to the instant teleport upstream uses
+            TaxiFlight.Execute(player, executionContext.Spell.Parameters.TaxiNode.Value);
+
+            return SpellEffectExecutionResult.Ok;
+        }
+    }
+}

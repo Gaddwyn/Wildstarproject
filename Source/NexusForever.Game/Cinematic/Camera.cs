@@ -16,10 +16,35 @@ namespace NexusForever.Game.Cinematic
             AddTransition(0, initialTransitionType, initialTransitionStart, initialTransitionMid, initialTransitionEnd);
         }
 
+        /// <summary>
+        /// A camera without a subject yet, for <see cref="AddView"/>.
+        /// </summary>
+        public Camera()
+        {
+        }
+
         public Camera(uint spline, uint splineMode, uint delay, float speed, bool target = false, bool useRotation = true)
         {
             CameraSpline cameraSpline = new CameraSpline(delay, spline, splineMode, speed, target, useRotation);
             CameraActions.Add(cameraSpline);
+        }
+
+        /// <summary>
+        /// Puts the camera at a fixed place of the world looking in a fixed direction.
+        /// </summary>
+        public void AddView(uint delay, System.Numerics.Vector3 position, float yaw, float pitch)
+        {
+            CameraActions.Add(new CameraPosition(delay, position));
+            CameraActions.Add(new CameraRotation(delay, yaw, pitch));
+        }
+
+        /// <summary>
+        /// Puts the camera at a fixed place of the world looking at a point (the position message again, flagged as the target).
+        /// </summary>
+        public void AddLookAt(uint delay, System.Numerics.Vector3 position, System.Numerics.Vector3 target)
+        {
+            CameraActions.Add(new CameraPosition(delay, position));
+            CameraActions.Add(new CameraPosition(delay, target, target: true));
         }
 
         public void AddAttach(uint delay, uint attachId, uint attachType = 0, bool useRotation = true)

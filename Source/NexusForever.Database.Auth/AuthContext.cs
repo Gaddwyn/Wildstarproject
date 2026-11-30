@@ -67,6 +67,11 @@ namespace NexusForever.Database.Auth
                     .HasColumnType("datetime")
                     .HasDefaultValueSql("current_timestamp()");
 
+                entity.Property(e => e.ClientLanguage)
+                    .HasColumnName("clientLanguage")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue((byte)0);
+
                 entity.Property(e => e.Email)
                     .IsRequired()
                     .HasColumnName("email")
@@ -549,6 +554,11 @@ namespace NexusForever.Database.Auth
                     {
                         Id   = 36,
                         Name = "Category: Entitlement"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 38,
+                        Name = "Command: EntitySummon"
                     },
                     new PermissionModel
                     {

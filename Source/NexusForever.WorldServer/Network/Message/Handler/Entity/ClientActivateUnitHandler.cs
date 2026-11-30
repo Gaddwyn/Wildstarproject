@@ -1,7 +1,7 @@
 ﻿using NexusForever.Game.Abstract.Entity;
 using NexusForever.Network;
 using NexusForever.Network.Message;
-using NexusForever.Network.World.Message.Model;
+using NexusForever.Network.World.Message.Model.Spell;
 
 namespace NexusForever.WorldServer.Network.Message.Handler.Entity
 {
@@ -10,6 +10,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Entity
         public void HandleMessage(IWorldSession session, ClientActivateUnit activateUnit)
         {
             IWorldEntity entity = session.Player.GetVisible<IWorldEntity>(activateUnit.UnitId);
+
             if (entity == null)
                 throw new InvalidPacketValueException();
 

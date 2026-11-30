@@ -46,7 +46,7 @@ namespace NexusForever.Server.ChatServer.Network.Internal.Handler.Group
             {
                 // if we don't have the character local, no need to get the character from the API since the group message contains all of the information we need to construct
                 var groupCharacter = message.AddedMember.ToDatabaseCharacter();
-                character = _characterManager.AddCharacter(groupCharacter);
+                character = await _characterManager.AddCharacterAsync(groupCharacter);
             }
 
             await channel.AddMemberAsync(character);

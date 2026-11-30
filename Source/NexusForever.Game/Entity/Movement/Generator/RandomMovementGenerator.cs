@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using NexusForever.Game.Abstract.Entity.Movement.Generator;
 using NexusForever.Game.Abstract.Map;
+using NexusForever.Shared;
 
 namespace NexusForever.Game.Entity.Movement.Generator
 {
@@ -18,16 +19,16 @@ namespace NexusForever.Game.Entity.Movement.Generator
             var points = new List<Vector3> { Begin };
 
             Vector3 final = Leash.GetRandomPoint2D(Range);
-            final.Y = Map.GetTerrainHeight(final.X, final.Z) ?? 0f;
 
             float angle = MathF.Atan2(final.Z - Begin.Z, final.X - Begin.X);
             for (int i = 0; i < MathF.Floor(Vector3.Distance(Begin, final) / StepSize); i++)
             {
                 Vector3 next = points[^1].GetPoint2D(angle, StepSize);
-                next.Y = Map.GetTerrainHeight(next.X, next.Z) ?? 0f;
+                next.Y = TerrainSnap.Height(Map, next.X, next.Z, points[^1].Y);
                 points.Add(next);
             }
 
+            final.Y = TerrainSnap.Height(Map, final.X, final.Z, points[^1].Y);
             points.Add(final);
             return points;
         }

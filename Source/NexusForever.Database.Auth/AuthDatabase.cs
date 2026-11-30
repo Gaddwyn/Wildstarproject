@@ -192,6 +192,21 @@ namespace NexusForever.Database.Auth
         }
 
         /// <summary>
+        /// Update <see cref="AccountModel"/> with supplied language of the game client asynchronously.
+        /// </summary>
+        public async Task UpdateAccountClientLanguage(uint accountId, byte clientLanguage)
+        {
+            await using var context = new AuthContext(config);
+            EntityEntry<AccountModel> entity = context.Attach(new AccountModel
+            {
+                Id             = accountId,
+                ClientLanguage = clientLanguage
+            });
+            entity.Property(p => p.ClientLanguage).IsModified = true;
+            await context.SaveChangesAsync();
+        }
+
+        /// <summary>
         /// Update <see cref="AccountModel"/> with supplied salt and verifier asynchronously.
         /// </summary>
         public async Task UpdateAccountPasswordSaltAndVerifier(uint accountId, string s, string v)

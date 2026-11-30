@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using NexusForever.Game;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Loot;
 using NexusForever.Network.Internal.Message.Group;
 using NexusForever.Network.Internal.Message.Group.Shared;
 using NexusForever.Network.World.Message.Model;
@@ -24,6 +25,13 @@ namespace NexusForever.WorldServer.Network.Internal.Handler.Group
 
         public Task Handle(GroupLootRulesUpdatedMessage message)
         {
+            GroupLootManager.Instance.SetLootRules(
+                message.Group.Id,
+                message.Group.NormalRule,
+                message.Group.ThresholdRule,
+                message.Group.ThresholdQuality,
+                message.Group.HarvestRule);
+
             var groupLootRulesChanged = new ServerGroupLootRulesChange
             {
                 GroupId                   = message.Group.Id,

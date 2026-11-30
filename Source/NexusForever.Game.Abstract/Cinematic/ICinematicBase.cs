@@ -17,6 +17,11 @@ namespace NexusForever.Game.Abstract.Cinematic
         ITransition EndTransition { get; }
 
         /// <summary>
+        /// Invoked, with the player it was played to, when the client reports that the cinematic has ended (it played to the end or was skipped).
+        /// </summary>
+        Action<IPlayer> OnEnded { get; set; }
+
+        /// <summary>
         /// Starts Playback for this <see cref="ICinematicBase"/>, sending the packets to the Player.
         /// </summary>
         void StartPlayback(IPlayer player);

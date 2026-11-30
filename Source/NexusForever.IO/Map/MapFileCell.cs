@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Collections.Generic;
+using System.Numerics;
 using NexusForever.IO.Map.Static;
 
 namespace NexusForever.IO.Map
@@ -18,6 +19,12 @@ namespace NexusForever.IO.Map
 
         public uint X { get; protected set; }
         public uint Y { get; protected set; }
+
+        /// <summary>
+        /// All raw world zone id candidates for this cell (up to 4), regardless of which one
+        /// <see cref="GetWorldZoneId"/> currently selects via <see cref="Flags.ZoneBound"/>.
+        /// </summary>
+        public IReadOnlyList<uint> WorldZoneIdCandidates => worldZoneIds;
 
         protected Flags flags;
 

@@ -2,6 +2,7 @@
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Static.PublicEvent;
+using NexusForever.Script.Template;
 
 namespace NexusForever.Game.PublicEvent
 {
@@ -95,6 +96,15 @@ namespace NexusForever.Game.PublicEvent
         }
 
         /// <summary>
+        /// Invoked when a cinematic for <see cref="IPlayer"/> has finished.
+        /// </summary>
+        public void OnCinematicFinish(IPlayer player, uint cinematicId)
+        {
+            foreach (IPublicEvent @event in events.Values)
+                @event.InvokeScriptCollection<IPublicEventScript>(s => s.OnCinematicFinish(player, cinematicId));
+        }
+
+        /// <summary>
         /// Respond to vote in a specific public event for the <see cref="IPlayer"/> with the supplied choice.
         /// </summary>
         public void RespondVote(IPlayer player, uint publicEventId, uint choice)
@@ -104,5 +114,6 @@ namespace NexusForever.Game.PublicEvent
 
             @event.RespondVote(player, choice);
         }
+
     }
 }

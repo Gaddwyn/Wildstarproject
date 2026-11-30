@@ -62,6 +62,14 @@ namespace NexusForever.Game.Map
         }
 
         /// <summary>
+        /// Return the <see cref="IZoneMap"/> of the supplied <see cref="MapZoneEntry"/> id, null if the player has not been in it yet.
+        /// </summary>
+        public IZoneMap GetZoneMap(ushort zoneMapId)
+        {
+            return zoneMaps.TryGetValue(zoneMapId, out IZoneMap zoneMap) ? zoneMap : null;
+        }
+
+        /// <summary>
         /// Invoked when <see cref="IPlayer"/> moves to a new <see cref="Vector3"/>.
         /// </summary>
         public void OnRelocate(Vector3 vector)
@@ -84,6 +92,20 @@ namespace NexusForever.Game.Map
 
             currentZoneMapCoordinate = newZoneMapCoordinate;
 
+            RevealHexGroups(currentZoneMapCoordinate, zoneMap);
+
+            // Explorer Cartography missions follow how much of the map is explored
+            player.PathManager.ReportCartographyProgress(currentZoneMap);
+
+            if (zoneMap.IsComplete)
+                player.AchievementManager.CheckAchievements(player, AchievementType.MapComplete, currentZoneMap);
+        }
+
+        /// <summary>
+        /// Add the hex groups of the current zone map that are at (or next to) the supplied coordinate to the supplied zone map.
+        /// </summary>
+        private void RevealHexGroups(ZoneMapCoordinate coordinate, IZoneMap zoneMap)
+        {
             foreach (MapZoneHexGroupEntry mapZoneHexGroup in GameTableManager.Instance.MapZoneHexGroup.Entries.Where(m => m.MapZoneId == currentZoneMap))
             {
                 if (zoneMap != null && zoneMap.HasHexGroup((ushort)mapZoneHexGroup.Id))
@@ -92,16 +114,36 @@ namespace NexusForever.Game.Map
                 // +/-1 is for proximity
                 MapZoneHexGroupEntryEntry mapZoneHexGroupEntry = GameTableManager.Instance.MapZoneHexGroupEntry.Entries.
                     FirstOrDefault(m => m.MapZoneHexGroupId == mapZoneHexGroup.Id
-                        && m.HexX >= currentZoneMapCoordinate.X - 1u
-                        && m.HexX <= currentZoneMapCoordinate.X + 1u
-                        && m.HexY >= currentZoneMapCoordinate.Y - 1u
-                        && m.HexY <= currentZoneMapCoordinate.Y + 1u
+                        && m.HexX >= coordinate.X - 1u
+                        && m.HexX <= coordinate.X + 1u
+                        && m.HexY >= coordinate.Y - 1u
+                        && m.HexY <= coordinate.Y + 1u
                 );
                 if (mapZoneHexGroupEntry == null)
                     continue;
 
                 zoneMap?.AddHexGroup((ushort)mapZoneHexGroup.Id);
             }
+        }
+
+        /// <summary>
+        /// Reveal the part of the map of the current zone around the supplied position.
+        /// </summary>
+        /// <remarks>
+        /// TODO: from what a player that tested the Explorer path told ("the cartography mission fills up when the discoveries and the exploration
+        /// missions are completed"), not compared to retail: the hex groups around the thing that was completed are the ones that are revealed.
+        /// </remarks>
+        public void RevealAt(Vector3 position)
+        {
+            if (player.Zone == null || currentZoneMap == 0 || player.IsLoading)
+                return;
+
+            if (!zoneMaps.TryGetValue(currentZoneMap, out IZoneMap zoneMap) || zoneMap.IsComplete)
+                return;
+
+            RevealHexGroups(Points2ZoneMapCoordinate(position), zoneMap);
+
+            player.PathManager.ReportCartographyProgress(currentZoneMap);
 
             if (zoneMap.IsComplete)
                 player.AchievementManager.CheckAchievements(player, AchievementType.MapComplete, currentZoneMap);

@@ -78,8 +78,7 @@ namespace NexusForever.Server.Friendship.Game.Character
                 if (account == null)
                     return null;
 
-                databaseModel = apiModel.ToDatabaseCharacter();
-                _repository.AddCharacter(databaseModel);
+                databaseModel = await _repository.AddCharacterAsync(apiModel.ToDatabaseCharacter());
             }
 
             return InitialiseCharacter(databaseModel);
@@ -109,8 +108,7 @@ namespace NexusForever.Server.Friendship.Game.Character
                 if (account == null)
                     return null;
 
-                characterModel = apiCharacter.ToDatabaseCharacter();
-                _repository.AddCharacter(characterModel);
+                characterModel = await _repository.AddCharacterAsync(apiCharacter.ToDatabaseCharacter());
             }
 
             return InitialiseCharacter(characterModel);
@@ -118,10 +116,33 @@ namespace NexusForever.Server.Friendship.Game.Character
 
         private Character InitialiseCharacter(CharacterModel model)
         {
+            var identity = new Identity
+            {
+                Id      = model.CharacterId,
+                RealmId = model.RealmId
+            };
+
+            // the same character can be resolved more than once within a single request (eg. once directly by
+            // identity, once again via a friend list or the account's active character) - without checking both
+            // caches first, the second resolution builds a redundant Character instance and crashes on the
+            // duplicate-key Add below instead of reusing the one already cached, as this class's own contract
+            // ("prevent multiple database calls for the same character during a request") promises it should.
+            if (_characterCache.TryGetValue(identity, out Character existing))
+                return existing;
+
+            var identityName = new IdentityName
+            {
+                Name      = model.Name,
+                RealmName = model.RealmName
+            };
+
+            if (_characterNameCache.TryGetValue(identityName, out existing))
+                return existing;
+
             var character = _serviceProvider.GetRequiredService<Character>();
             character.Initialise(model);
-            _characterCache.Add(character.Identity, character);
-            _characterNameCache.Add(character.IdentityName, character);
+            _characterCache.Add(identity, character);
+            _characterNameCache.Add(identityName, character);
             return character;
         }
     }

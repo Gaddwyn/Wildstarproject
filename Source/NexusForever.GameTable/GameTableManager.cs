@@ -5,7 +5,6 @@ using NexusForever.Game.Static;
 using NexusForever.GameTable.Configuration.Model;
 using NexusForever.GameTable.Model;
 using NexusForever.Shared;
-using NexusForever.Shared.Configuration;
 using NLog;
 
 namespace NexusForever.GameTable
@@ -42,6 +41,8 @@ namespace NexusForever.GameTable
         public GameTable<AchievementSubGroupEntry> AchievementSubGroup { get; private set; }
 
         public GameTable<AchievementTextEntry> AchievementText { get; private set; }
+        // the shortcut sets of the action bars that the server shows (the Weapon Lockbox, the housing toolbar)
+        [GameData]
         public GameTable<ActionBarShortcutSetEntry> ActionBarShortcutSet { get; private set; }
         public GameTable<ActionSlotPrereqEntry> ActionSlotPrereq { get; private set; }
         public GameTable<ArchiveArticleEntry> ArchiveArticle { get; private set; }
@@ -56,10 +57,20 @@ namespace NexusForever.GameTable
         public GameTable<BinkMovieSubtitleEntry> BinkMovieSubtitle { get; private set; }
         public GameTable<BugCategoryEntry> BugCategory { get; private set; }
         public GameTable<BugSubcategoryEntry> BugSubcategory { get; private set; }
+
+        [GameData]
         public GameTable<CCStateAdditionalDataEntry> CCStateAdditionalData { get; private set; }
+
+        [GameData]
         public GameTable<CCStateDiminishingReturnsEntry> CCStateDiminishingReturns { get; private set; }
+
+        [GameData]
         public GameTable<CCStatesEntry> CCStates { get; private set; }
+
+        [GameData]
         public GameTable<ChallengeEntry> Challenge { get; private set; }
+
+        [GameData]
         public GameTable<ChallengeTierEntry> ChallengeTier { get; private set; }
 
         [GameData]
@@ -230,6 +241,7 @@ namespace NexusForever.GameTable
         [GameData]
         public GameTable<GuildStandardPartEntry> GuildStandardPart { get; private set; }
         
+        [GameData]
         public GameTable<HazardEntry> Hazard { get; private set; }
         public GameTable<HookAssetEntry> HookAsset { get; private set; }
         public GameTable<HookTypeEntry> HookType { get; private set; }
@@ -244,7 +256,7 @@ namespace NexusForever.GameTable
         public GameTable<HousingDecorTypeEntry> HousingDecorType { get; private set; }
         public GameTable<HousingMannequinPoseEntry> HousingMannequinPose { get; private set; }
         public GameTable<HousingMapInfoEntry> HousingMapInfo { get; private set; }
-        public GameTable<HousingNeighborhoodInfoEntry> HousingNeighborhoodInfo { get; private set; }
+        public GameTable<HousingNeighbourhoodInfoEntry> HousingNeighbourhoodInfo { get; private set; }
 
         [GameData]
         public GameTable<HousingPlotInfoEntry> HousingPlotInfo { get; private set; }
@@ -301,6 +313,8 @@ namespace NexusForever.GameTable
 
         public GameTable<ItemRandomStatEntry> ItemRandomStat { get; private set; }
         public GameTable<ItemRandomStatGroupEntry> ItemRandomStatGroup { get; private set; }
+
+        [GameData]
         public GameTable<ItemRuneInstanceEntry> ItemRuneInstance { get; private set; }
         public GameTable<ItemSetEntry> ItemSet { get; private set; }
         public GameTable<ItemSetBonusEntry> ItemSetBonus { get; private set; }
@@ -385,42 +399,97 @@ namespace NexusForever.GameTable
         public GameTable<ModelSequenceByWeaponEntry> ModelSequenceByWeapon { get; private set; }
         public GameTable<ModelSequenceTransitionEntry> ModelSequenceTransition { get; private set; }
         public GameTable<ModelSkinFXEntry> ModelSkinFX { get; private set; }
+        [GameData]
         public GameTable<PathEpisodeEntry> PathEpisode { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerActivateEntry> PathExplorerActivate { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerAreaEntry> PathExplorerArea { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerDoorEntry> PathExplorerDoor { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerDoorEntranceEntry> PathExplorerDoorEntrance { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerNodeEntry> PathExplorerNode { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerPowerMapEntry> PathExplorerPowerMap { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerScavengerClueEntry> PathExplorerScavengerClue { get; private set; }
+
+        [GameData]
         public GameTable<PathExplorerScavengerHuntEntry> PathExplorerScavengerHunt { get; private set; }
 
         [GameData]
         public GameTable<PathLevelEntry> PathLevel { get; private set; }
 
+        [GameData]
         public GameTable<PathMissionEntry> PathMission { get; private set; }
 
         [GameData]
         public GameTable<PathRewardEntry> PathReward { get; private set; }
 
+        [GameData]
         public GameTable<PathScientistCreatureInfoEntry> PathScientistCreatureInfo { get; private set; }
+
+        [GameData]
         public GameTable<PathScientistDatacubeDiscoveryEntry> PathScientistDatacubeDiscovery { get; private set; }
+
+        [GameData]
         public GameTable<PathScientistExperimentationEntry> PathScientistExperimentation { get; private set; }
+
+        [GameData]
         public GameTable<PathScientistExperimentationPatternEntry> PathScientistExperimentationPattern { get; private set; }
+
+        [GameData]
         public GameTable<PathScientistFieldStudyEntry> PathScientistFieldStudy { get; private set; }
+
+        [GameData]
         public GameTable<PathScientistScanBotProfileEntry> PathScientistScanBotProfile { get; private set; }
+
+        [GameData]
         public GameTable<PathScientistSpecimenSurveyEntry> PathScientistSpecimenSurvey { get; private set; }
+
+        [GameData]
         public GameTable<PathSettlerHubEntry> PathSettlerHub { get; private set; }
+
+        [GameData]
         public GameTable<PathSettlerImprovementEntry> PathSettlerImprovement { get; private set; }
+
+        [GameData]
         public GameTable<PathSettlerImprovementGroupEntry> PathSettlerImprovementGroup { get; private set; }
+
+        [GameData]
         public GameTable<PathSettlerInfrastructureEntry> PathSettlerInfrastructure { get; private set; }
+
+        [GameData]
         public GameTable<PathSettlerMayorEntry> PathSettlerMayor { get; private set; }
+
+        [GameData]
         public GameTable<PathSettlerSheriffEntry> PathSettlerSheriff { get; private set; }
+
+        [GameData]
         public GameTable<PathSoldierActivateEntry> PathSoldierActivate { get; private set; }
+
+        [GameData]
         public GameTable<PathSoldierAssassinateEntry> PathSoldierAssassinate { get; private set; }
+
+        [GameData]
         public GameTable<PathSoldierEventEntry> PathSoldierEvent { get; private set; }
+
+        [GameData]
         public GameTable<PathSoldierEventWaveEntry> PathSoldierEventWave { get; private set; }
+
+        [GameData]
         public GameTable<PathSoldierSWATEntry> PathSoldierSWAT { get; private set; }
+
+        [GameData]
         public GameTable<PathSoldierTowerDefenseEntry> PathSoldierTowerDefense { get; private set; }
         public GameTable<PeriodicQuestGroupEntry> PeriodicQuestGroup { get; private set; }
         public GameTable<PeriodicQuestSetEntry> PeriodicQuestSet { get; private set; }
@@ -509,7 +578,10 @@ namespace NexusForever.GameTable
         public GameTable<RewardRotationEssenceEntry> RewardRotationEssence { get; private set; }
         public GameTable<RewardRotationItemEntry> RewardRotationItem { get; private set; }
         public GameTable<RewardRotationModifierEntry> RewardRotationModifier { get; private set; }
+        [GameData]
         public GameTable<RewardTrackEntry> RewardTrack { get; private set; }
+
+        [GameData]
         public GameTable<RewardTrackRewardsEntry> RewardTrackRewards { get; private set; }
         public GameTable<SalvageEntry> Salvage { get; private set; }
         public GameTable<SalvageExceptionEntry> SalvageException { get; private set; }
@@ -546,12 +618,15 @@ namespace NexusForever.GameTable
         [GameData]
         public GameTable<Spell4ConditionsEntry> Spell4Conditions { get; private set; }
 
+        [GameData]
         public GameTable<Spell4EffectGroupListEntry> Spell4EffectGroupList { get; private set; }
+
         public GameTable<Spell4EffectModificationEntry> Spell4EffectModification { get; private set; }
 
         [GameData]
         public GameTable<Spell4EffectsEntry> Spell4Effects { get; private set; }
 
+        [GameData]
         public GameTable<Spell4GroupListEntry> Spell4GroupList { get; private set; }
 
         [GameData]
@@ -582,13 +657,18 @@ namespace NexusForever.GameTable
         [GameData]
         public GameTable<Spell4TelegraphEntry> Spell4Telegraph { get; private set; }
 
+        [GameData]
         public GameTable<Spell4ThresholdsEntry> Spell4Thresholds { get; private set; }
+
         public GameTable<Spell4TierRequirementsEntry> Spell4TierRequirements { get; private set; }
 
         [GameData]
         public GameTable<Spell4ValidTargetsEntry> Spell4ValidTargets { get; private set; }
 
+        [GameData]
         public GameTable<Spell4VisualEntry> Spell4Visual { get; private set; }
+
+        [GameData]
         public GameTable<Spell4VisualGroupEntry> Spell4VisualGroup { get; private set; }
 
         [GameData]
@@ -598,6 +678,8 @@ namespace NexusForever.GameTable
 
         [GameData]
         public GameTable<SpellLevelEntry> SpellLevel { get; private set; }
+
+        [GameData]
         public GameTable<SpellPhaseEntry> SpellPhase { get; private set; }
 
         [GameData]
@@ -620,6 +702,8 @@ namespace NexusForever.GameTable
 
         [GameData]
         public GameTable<TaxiNodeEntry> TaxiNode { get; private set; }
+
+        [GameData]
         public GameTable<TaxiRouteEntry> TaxiRoute { get; private set; }
 
         [GameData]
@@ -628,6 +712,8 @@ namespace NexusForever.GameTable
         public GameTable<TicketCategoryEntry> TicketCategory { get; private set; }
         public GameTable<TicketSubCategoryEntry> TicketSubCategory { get; private set; }
         public GameTable<TrackingSlotEntry> TrackingSlot { get; private set; }
+
+        [GameData]
         public GameTable<TradeskillEntry> Tradeskill { get; private set; }
         public GameTable<TradeskillAchievementLayoutEntry> TradeskillAchievementLayout { get; private set; }
         public GameTable<TradeskillAchievementRewardEntry> TradeskillAchievementReward { get; private set; }
@@ -662,7 +748,10 @@ namespace NexusForever.GameTable
         public GameTable<VeteranTierEntry> VeteranTier { get; private set; }
         public GameTable<VirtualItemEntry> VirtualItem { get; private set; }
         public GameTable<VisualEffectEntry> VisualEffect { get; private set; }
+
+        [GameData]
         public GameTable<VitalEntry> Vital { get; private set; }
+
         public GameTable<WaterSurfaceEffectEntry> WaterSurfaceEffect { get; private set; }
 
         [GameData]

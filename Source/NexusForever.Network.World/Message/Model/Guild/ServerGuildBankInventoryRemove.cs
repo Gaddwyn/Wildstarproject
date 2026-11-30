@@ -7,7 +7,7 @@ namespace NexusForever.Network.World.Message.Model.Guild
     public class ServerGuildBankInventoryRemove : IWritable
     {
         public Identity GuildIdentity { get; set; }
-        public ulong ItemGuid { get; private set; }
+        public ulong ItemGuid { get; set; }
 
         public void Write(GamePacketWriter writer)
         {

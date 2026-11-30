@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NexusForever.Database.Character.Model;
 using NexusForever.Database.Configuration.Model;
+using NexusForever.Game.Static.Housing;
 
 namespace NexusForever.Database.Character
 {
@@ -11,6 +12,8 @@ namespace NexusForever.Database.Character
         public DbSet<CharacterActionSetAmpModel> CharacterActionSetAmp { get; set; }
         public DbSet<CharacterActionSetShortcutModel> CharacterActionSetShortcut { get; set; }
         public DbSet<CharacterAppearanceModel> CharacterAppearance { get; set; }
+        public DbSet<CharacterBindModel> CharacterBind { get; set; }
+        public DbSet<CharacterAuctionModel> CharacterAuction { get; set; }
         public DbSet<CharacterBoneModel> CharacterBone { get; set; }
         public DbSet<CharacterCostumeModel> CharacterCostume { get; set; }
         public DbSet<CharacterCostumeItemModel> CharacterCostumeItem { get; set; }
@@ -23,6 +26,7 @@ namespace NexusForever.Database.Character
         public DbSet<CharacterMailModel> CharacterMail { get; set; }
         public DbSet<CharacterMailAttachmentModel> CharacterMailAttachment { get; set; }
         public DbSet<CharacterPathModel> CharacterPath { get; set; }
+        public DbSet<CharacterPathMissionModel> CharacterPathMission { get; set; }
         public DbSet<CharacterPetCustomisationModel> CharacterPetCustomisation { get; set; }
         public DbSet<CharacterPetFlairModel> CharacterPetFlair { get; set; }
         public DbSet<CharacterQuestModel> CharacterQuest { get; set; }
@@ -30,7 +34,13 @@ namespace NexusForever.Database.Character
         public DbSet<CharacterReputation> CharacterReputation { get; set; }
         public DbSet<CharacterSpellModel> CharacterSpell { get; set; }
         public DbSet<CharacterStatModel> CharacterStat { get; set; }
+        public DbSet<CharacterDiscoveryModel> CharacterDiscovery { get; set; }
+        public DbSet<CharacterRewardTrackModel> CharacterRewardTrack { get; set; }
+        public DbSet<CharacterChallengeModel> CharacterChallenge { get; set; }
+        public DbSet<CharacterTaxiNodeModel> CharacterTaxiNode { get; set; }
         public DbSet<CharacterTitleModel> CharacterTitle { get; set; }
+        public DbSet<CharacterTradeskillModel> CharacterTradeskill { get; set; }
+        public DbSet<CharacterTradeskillSchematicModel> CharacterTradeskillSchematic { get; set; }
         public DbSet<CharacterTradeskillMaterialModel> CharacterTradeskillMaterial { get; set; }
         public DbSet<CharacterZonemapHexgroupModel> CharacterZonemapHexgroup { get; set; }
         public DbSet<ChatChannelModel> ChatChannel { get; set; }
@@ -40,7 +50,10 @@ namespace NexusForever.Database.Character
         public DbSet<GuildMemberModel> GuildMember { get; set; }
         public DbSet<GuildAchievementModel> GuildAchievement { get; set; }
         public DbSet<GuildDataModel> GuildData { get; set; }
+        public DbSet<GuildBankTabModel> GuildBankTab { get; set; }
+        public DbSet<GuildBankItemModel> GuildBankItem { get; set; }
         public DbSet<ItemModel> Item { get; set; }
+        public DbSet<ItemRuneSlotModel> ItemRuneSlot { get; set; }
         public DbSet<PropertyBaseModel> PropertyBase { get; set; }
         public DbSet<ResidenceModel> Residence { get; set; }
         public DbSet<ResidenceDecor> ResidenceDecor { get; set; }
@@ -350,6 +363,46 @@ namespace NexusForever.Database.Character
                     .HasConstraintName("FK__character_action_set_shortcut_id__character_id");
             });
 
+            modelBuilder.Entity<CharacterBindModel>(entity =>
+            {
+                entity.ToTable("character_bind");
+
+                entity.HasKey(e => e.Id)
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.BindPointId)
+                    .HasColumnName("bindPointId")
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.WorldId)
+                    .HasColumnName("worldId")
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.X)
+                    .HasColumnName("x")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.Y)
+                    .HasColumnName("y")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.Z)
+                    .HasColumnName("z")
+                    .HasDefaultValue(0f);
+
+                entity.HasOne(d => d.Character)
+                    .WithOne(p => p.Bind)
+                    .HasForeignKey<CharacterBindModel>(d => d.Id)
+                    .HasConstraintName("FK__character_bind_id__character_id");
+            });
+
             modelBuilder.Entity<CharacterAppearanceModel>(entity =>
             {
                 entity.ToTable("character_appearance");
@@ -376,6 +429,82 @@ namespace NexusForever.Database.Character
                     .WithMany(p => p.Appearance)
                     .HasForeignKey(d => d.Id)
                     .HasConstraintName("FK__character_appearance_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterAuctionModel>(entity =>
+            {
+                entity.ToTable("character_auction");
+
+                entity.HasKey(e => e.Id)
+                    .HasName("PRIMARY");
+
+                entity.HasIndex(e => e.CharacterId)
+                    .HasDatabaseName("FK__character_auction_characterId__character_id");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.CharacterId)
+                    .HasColumnName("characterId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ItemId)
+                    .HasColumnName("itemId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.StackCount)
+                    .HasColumnName("stackCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Charges)
+                    .HasColumnName("charges")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Durability)
+                    .HasColumnName("durability")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.MinimumBid)
+                    .HasColumnName("minimumBid")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.BuyoutPrice)
+                    .HasColumnName("buyoutPrice")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.CurrentBid)
+                    .HasColumnName("currentBid")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.TopBidderCharacterId)
+                    .HasColumnName("topBidderCharacterId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.CreateTime)
+                    .HasColumnName("createTime")
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("current_timestamp()");
+
+                entity.Property(e => e.ExpirationTime)
+                    .HasColumnName("expirationTime")
+                    .HasColumnType("datetime")
+                    .HasDefaultValueSql("current_timestamp()");
+
+                entity.HasOne(d => d.Character)
+                    .WithMany()
+                    .HasForeignKey(d => d.CharacterId)
+                    .HasConstraintName("FK__character_auction_characterId__character_id");
             });
 
             modelBuilder.Entity<CharacterBoneModel>(entity =>
@@ -1254,6 +1383,264 @@ namespace NexusForever.Database.Character
                     .HasConstraintName("FK__character_path_id__character_id");
             });
 
+            modelBuilder.Entity<CharacterPathMissionModel>(entity =>
+            {
+                entity.ToTable("character_path_mission");
+
+                entity.HasKey(e => new { e.Id, e.PathMissionId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.PathMissionId)
+                    .HasColumnName("pathMissionId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.State)
+                    .HasColumnName("state")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ObjectiveCompletionFlags)
+                    .HasColumnName("objectiveCompletionFlags")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Completed)
+                    .HasColumnName("completed")
+                    .HasColumnType("tinyint(1) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.PathMission)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_path_mission_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterDiscoveryModel>(entity =>
+            {
+                entity.ToTable("character_discovery");
+
+                entity.HasKey(e => new { e.Id, e.WorldId, e.CreatureId, e.PositionX, e.PositionZ })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.WorldId)
+                    .HasColumnName("worldId")
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.CreatureId)
+                    .HasColumnName("creatureId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.PositionX)
+                    .HasColumnName("positionX")
+                    .HasColumnType("int(11)")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.PositionZ)
+                    .HasColumnName("positionZ")
+                    .HasColumnType("int(11)")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ExpiresAt)
+                    .HasColumnName("expiresAt")
+                    .HasColumnType("datetime");
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.Discovery)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_discovery_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterChallengeModel>(entity =>
+            {
+                entity.ToTable("character_challenge");
+
+                entity.HasKey(e => new { e.Id, e.ChallengeId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ChallengeId)
+                    .HasColumnName("challengeId")
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.CompletionCount)
+                    .HasColumnName("completionCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.Challenge)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_challenge_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterRewardTrackModel>(entity =>
+            {
+                entity.ToTable("character_reward_track");
+
+                entity.HasKey(e => new { e.Id, e.RewardTrackId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.RewardTrackId)
+                    .HasColumnName("rewardTrackId")
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.RewardPointsEarned)
+                    .HasColumnName("rewardPointsEarned")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ClaimedRewards)
+                    .HasColumnName("claimedRewards")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.RewardTrack)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_reward_track_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterTaxiNodeModel>(entity =>
+            {
+                entity.ToTable("character_taxi_node");
+
+                entity.HasKey(e => new { e.Id, e.TaxiNodeId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.TaxiNodeId)
+                    .HasColumnName("taxiNodeId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.TaxiNode)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_taxi_node_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterTradeskillModel>(entity =>
+            {
+                entity.ToTable("character_tradeskill");
+
+                entity.HasKey(e => new { e.Id, e.TradeskillId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.TradeskillId)
+                    .HasColumnName("tradeskillId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Tier)
+                    .HasColumnName("tier")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Xp)
+                    .HasColumnName("xp")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.IsActive)
+                    .HasColumnName("isActive")
+                    .HasColumnType("tinyint(1) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.Tradeskill)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_tradeskill_id__character_id");
+            });
+
+            modelBuilder.Entity<CharacterTradeskillSchematicModel>(entity =>
+            {
+                entity.ToTable("character_tradeskill_schematic");
+
+                entity.HasKey(e => new { e.Id, e.TradeskillSchematic2Id })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.TradeskillSchematic2Id)
+                    .HasColumnName("tradeskillSchematic2Id")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Character)
+                    .WithMany(p => p.TradeskillSchematics)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__character_tradeskill_schematic_id__character_id");
+            });
+
+            modelBuilder.Entity<ItemRuneSlotModel>(entity =>
+            {
+                entity.ToTable("item_rune_slot");
+
+                entity.HasKey(e => new { e.ItemId, e.SlotIndex })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.ItemId)
+                    .HasColumnName("itemId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.SlotIndex)
+                    .HasColumnName("slotIndex")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.RuneType)
+                    .HasColumnName("runeType")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.RuneItem2Id)
+                    .HasColumnName("runeItem2Id")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Item)
+                    .WithMany(p => p.RuneSlots)
+                    .HasForeignKey(d => d.ItemId)
+                    .HasConstraintName("FK__item_rune_slot_itemId__item_id");
+            });
+
             modelBuilder.Entity<CharacterPetCustomisationModel>(entity =>
             {
                 entity.ToTable("character_pet_customisation");
@@ -1474,6 +1861,11 @@ namespace NexusForever.Database.Character
                 entity.Property(e => e.Value)
                     .HasColumnName("value")
                     .HasColumnType("float")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Data)
+                    .HasColumnName("data")
+                    .HasColumnType("int(10) unsigned")
                     .HasDefaultValue(0);
 
                 entity.HasOne(d => d.Character)
@@ -1751,10 +2143,100 @@ namespace NexusForever.Database.Character
                     .HasColumnType("smallint(5) unsigned")
                     .HasDefaultValue(0);
 
+                entity.Property(e => e.BankMoney)
+                    .HasColumnName("bankMoney")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
                 entity.HasOne(d => d.Guild)
                     .WithOne(p => p.GuildData)
                     .HasForeignKey<GuildDataModel>(d => d.Id)
                     .HasConstraintName("FK__guild_guild_data_id__guild_id");
+            });
+
+            modelBuilder.Entity<GuildBankTabModel>(entity =>
+            {
+                entity.HasKey(e => new { e.Id, e.TabIndex })
+                    .HasName("PRIMARY");
+
+                entity.ToTable("guild_bank_tab");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.TabIndex)
+                    .HasColumnName("tabIndex")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Name)
+                    .IsRequired()
+                    .HasColumnName("name")
+                    .HasColumnType("varchar(50)")
+                    .HasDefaultValue("");
+
+                entity.HasOne(d => d.Guild)
+                    .WithMany(p => p.GuildBankTab)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__guild_bank_tab_id__guild_id");
+            });
+
+            modelBuilder.Entity<GuildBankItemModel>(entity =>
+            {
+                entity.HasKey(e => e.Id)
+                    .HasName("PRIMARY");
+
+                entity.ToTable("guild_bank_item");
+
+                entity.HasIndex(e => e.GuildId)
+                    .HasDatabaseName("FK__guild_bank_item_guildId__guild_id");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.GuildId)
+                    .HasColumnName("guildId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.TabIndex)
+                    .HasColumnName("tabIndex")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.BagIndex)
+                    .HasColumnName("bagIndex")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ItemId)
+                    .HasColumnName("itemId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.StackCount)
+                    .HasColumnName("stackCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(1);
+
+                entity.Property(e => e.Charges)
+                    .HasColumnName("charges")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Durability)
+                    .HasColumnName("durability")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Guild)
+                    .WithMany(p => p.GuildBankItem)
+                    .HasForeignKey(d => d.GuildId)
+                    .HasConstraintName("FK__guild_bank_item_guildId__guild_id");
             });
 
             modelBuilder.Entity<GuildRankModel>(entity =>
@@ -2282,7 +2764,7 @@ namespace NexusForever.Database.Character
                 entity.Property(e => e.Flags)
                     .HasColumnName("flags")
                     .HasColumnType("smallint(5) unsigned")
-                    .HasDefaultValue(0);
+                    .HasDefaultValue(ResidenceFlags.None);
 
                 entity.Property(e => e.GardenSharing)
                     .HasColumnName("gardenSharing")
@@ -2318,12 +2800,12 @@ namespace NexusForever.Database.Character
                 entity.Property(e => e.PrivacyLevel)
                     .HasColumnName("privacyLevel")
                     .HasColumnType("tinyint(3) unsigned")
-                    .HasDefaultValue(0);
+                    .HasDefaultValue(ResidencePrivacyLevel.Public);
 
                 entity.Property(e => e.PropertyInfoId)
                     .HasColumnName("propertyInfoId")
                     .HasColumnType("tinyint(3) unsigned")
-                    .HasDefaultValue(0);
+                    .HasDefaultValue(PropertyInfoId.Residence);
 
                 entity.Property(e => e.ResourceSharing)
                     .HasColumnName("resourceSharing")
@@ -2466,7 +2948,7 @@ namespace NexusForever.Database.Character
                 entity.Property(e => e.BuildState)
                     .HasColumnName("buildState")
                     .HasColumnType("tinyint(3) unsigned")
-                    .HasDefaultValue(0);
+                    .HasDefaultValue(BuildState.Initialising);
 
                 entity.Property(e => e.PlotInfoId)
                     .HasColumnName("plotInfoId")
@@ -2476,7 +2958,7 @@ namespace NexusForever.Database.Character
                 entity.Property(e => e.PlugFacing)
                     .HasColumnName("plugFacing")
                     .HasColumnType("tinyint(3) unsigned")
-                    .HasDefaultValue(0);
+                    .HasDefaultValue(HousingPlugFacing.North);
 
                 entity.Property(e => e.PlugItemId)
                     .HasColumnName("plugItemId")

@@ -10,7 +10,7 @@
         Unknown7            = 7,
         Unknown9            = 9,
         OtherTargetGroup    = 10, // This is used to target other TargetGroup(s) data
-        Unknown11           = 11,
+        OtherTargetGroup2   = 11, // Same shape as OtherTargetGroup: 844 of the 853 groups of this type contain only other TargetGroup ids (e.g. TG 3115 = TG 3113 + 3114 + 12629)
         CreatureRaceIdGroup = 12, // This targets the Creature2Entry.RaceId
         Unknown13           = 13
     }

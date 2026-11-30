@@ -11,6 +11,11 @@ namespace NexusForever.Database.Auth.Model
         public string V { get; set; }
         public string GameToken { get; set; }
         public string SessionKey { get; set; }
+
+        /// <summary>
+        /// The language of the game client of the last login (<c>Language</c> of the game), 0 until the first one.
+        /// </summary>
+        public byte ClientLanguage { get; set; }
         public DateTime CreateTime { get; set; }
 
         public ICollection<AccountCostumeUnlockModel> AccountCostumeUnlock { get; set; } = [];

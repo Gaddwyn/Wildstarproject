@@ -9,7 +9,7 @@ using NexusForever.Game.Abstract.Customisation;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Entity;
 using NexusForever.Game.Static;
-using NexusForever.Game.Static.Account;
+using NexusForever.Game.Static.AccountInventory;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
@@ -75,7 +75,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Character
                     return CharacterModifyResult.CreateFailed_Internal;
 
                 if (creationEntry.CharacterCreationStartEnum == CharacterCreationStart.Level50
-                    && !session.Account.CurrencyManager.CanAfford(AccountCurrencyType.MaxLevelToken, 1ul))
+                    && !session.Account.CurrencyManager.CanAfford(AccountCurrencyType.PromotionToken, 1ul))
                     return CharacterModifyResult.CreateFailed_InsufficientFunds;
 
                 List<(uint Label, uint Value)> customisations = characterCreate.Labels
@@ -165,7 +165,16 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Character
                     });
                 }
 
-                ILocation startingLocation = characterManager.GetStartingLocation(creationEntry.RaceId, creationEntry.FactionId, creationEntry.CharacterCreationStartEnum);
+                CharacterCreationStart creationStart = creationEntry.CharacterCreationStartEnum;
+
+                // TEMPORARY: the NPE (World 3460, PreTutorial) and the unimplemented ship-intro (Arkship)
+                // aren't fully playable yet - route both straight to the same starting zone "Veteran"/Nexus
+                // creation already uses, so new characters aren't stuck. Remove once the NPE is confirmed
+                // playable end-to-end.
+                if (creationStart is CharacterCreationStart.PreTutorial or CharacterCreationStart.Arkship)
+                    creationStart = CharacterCreationStart.Nexus;
+
+                ILocation startingLocation = characterManager.GetStartingLocation(creationEntry.RaceId, creationEntry.FactionId, creationStart);
                 if (startingLocation == null)
                     throw new ArgumentNullException(nameof(startingLocation));
 
@@ -256,7 +265,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Character
                     characterManager.AddCharacter(character);
 
                     if (creationEntry.CharacterCreationStartEnum == CharacterCreationStart.Level50)
-                        session.Account.CurrencyManager.CurrencySubtractAmount(AccountCurrencyType.MaxLevelToken, 1u);
+                        session.Account.CurrencyManager.CurrencySubtractAmount(AccountCurrencyType.PromotionToken, 1u);
 
                     session.EnqueueMessageEncrypted(new ServerCharacterCreate
                     {

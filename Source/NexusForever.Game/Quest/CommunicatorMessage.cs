@@ -30,7 +30,9 @@ namespace NexusForever.Game.Quest
         /// </summary>
         public bool Meets(IPlayer player)
         {
-            if (entry.WorldId != 0u && entry.WorldId != player.Map.Entry.Id)
+            // a quest can change state while the character is still loading (eg. a quest script completing an objective in OnLoad),
+            // before the player has been added to a map: the world of the message can't be matched yet, so don't offer it
+            if (entry.WorldId != 0u && (player.Map == null || entry.WorldId != player.Map.Entry.Id))
                 return false;
 
             // TODO: Skip this check until we have better WorldZoneId tracking

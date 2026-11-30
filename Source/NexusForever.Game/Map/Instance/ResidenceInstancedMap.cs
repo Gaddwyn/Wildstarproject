@@ -14,8 +14,6 @@ namespace NexusForever.Game.Map.Instance
     {
         #region Dependency Injection
 
-        private readonly ILogger<ResidenceInstancedMap> log;
-
         private readonly IMapLockManager mapLockManager;
         private readonly IFactory<IResidenceMapInstance> instanceFactory;
         private readonly IGlobalResidenceManager globalResidenceManager;
@@ -25,11 +23,10 @@ namespace NexusForever.Game.Map.Instance
             IMapLockManager mapLockManager,
             IFactory<IResidenceMapInstance> instanceFactory,
             IGlobalResidenceManager globalResidenceManager)
+            : base(log)
         {
-            this.log = log;
-
-            this.mapLockManager = mapLockManager;
-            this.instanceFactory = instanceFactory;
+            this.mapLockManager         = mapLockManager;
+            this.instanceFactory        = instanceFactory;
             this.globalResidenceManager = globalResidenceManager;
         }
 
@@ -38,10 +35,10 @@ namespace NexusForever.Game.Map.Instance
         /// <summary>
         /// Returns if <see cref="IPlayer"/> can be added to <see cref="ResidenceInstancedMap"/>.
         /// </summary>
-        public override GenericError? CanEnter(IPlayer entity, IMapPosition position)
+        protected override GenericError? CanEnter(IPlayer entity, IMapPosition position)
         {
             if (position.Info.MapLock is IResidenceMapLock residenceMapLock
-                && globalResidenceManager.GetResidence(residenceMapLock.ResidenceId) == null)
+                && globalResidenceManager.GetResidence(residenceMapLock.ResidenceIdentity) == null)
                 return GenericError.InstanceNotFound;
 
             return null;
@@ -49,11 +46,11 @@ namespace NexusForever.Game.Map.Instance
 
         protected override IMapLock GetMapLock(IPlayer player)
         {
-            IResidence residence = player.ResidenceManager.Residence;
             // residence should always exist, here just incase
-            residence ??= globalResidenceManager.CreateResidence(player);
+            if (player.ResidenceManager.Residence == null)
+                player.ResidenceManager.CreateResidence();
 
-            return mapLockManager.GetResidenceLock(residence);
+            return mapLockManager.GetResidenceLock(player.ResidenceManager.Residence);
         }
 
         protected override void UpdatePosition(IPlayer player, IMapPosition mapPosition)
@@ -71,7 +68,7 @@ namespace NexusForever.Game.Map.Instance
 
         protected override IResidenceMapInstance CreateInstance(IPlayer player, IMapLock mapLock)
         {
-            IResidence residence = globalResidenceManager.GetResidence((mapLock as IResidenceMapLock).ResidenceId);
+            IResidence residence = globalResidenceManager.GetResidence((mapLock as IResidenceMapLock).ResidenceIdentity);
 
             IResidenceMapInstance residenceMapInstance = instanceFactory.Resolve();
             residenceMapInstance.Initialise(Entry, mapLock);

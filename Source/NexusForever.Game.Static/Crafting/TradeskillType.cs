@@ -8,7 +8,7 @@
         Mining       = 13,
         Outfitter    = 14,
         Survivalist  = 15,
-        Augmentor    = 16,
+        Technologist = 16, // Tradeskill.tbl name is "Technologist", not "Augmentor"
         Architect    = 17,
         Relic_Hunter = 18,
         Fishing      = 19,

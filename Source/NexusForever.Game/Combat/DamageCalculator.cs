@@ -1,59 +1,64 @@
 ﻿using Microsoft.Extensions.Logging;
-using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
-using NexusForever.Game.Spell;
+using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Combat;
+using NexusForever.Game.Spell;
 
 namespace NexusForever.Game.Combat
 {
     public sealed class DamageCalculator : IDamageCalculator
     {
+        // see the comment in CalculateBasePropertyDamage - empirically tuned, not derived from verified data
+        // Only used for the spells of players (and their pets): the creatures use the coefficients of the client data as they are (see GetParameterScale).
+        private const float DamageParameterScale = 40f;
+
         #region Dependency Injection
 
         private readonly ILogger<DamageCalculator> log;
         private readonly IGameTableManager gameTableManager;
+        private readonly IDamageDescription damageDescription;
 
         public DamageCalculator(
             ILogger<DamageCalculator> log,
-            IGameTableManager gameTableManager)
+            IGameTableManager gameTableManager,
+            IDamageDescription damageDescription)
         {
-            this.log              = log;
-            this.gameTableManager = gameTableManager;
+            this.log               = log;
+            this.gameTableManager  = gameTableManager;
+            this.damageDescription = damageDescription;
         }
 
         #endregion
 
         /// <summary>
-        /// Returns the calculated damage and updates the referenced <see cref="SpellTargetInfo.SpellTargetEffectInfo"/> appropriately.
+        /// Returns the calculated damage and updates the referenced <see cref="ISpellTargetEffectInfo"/> appropriately.
         /// </summary>
         /// <remarks>
         /// TODO: This should probably return an instance of a Class which describes all the damage done to both entities. Attackers can have reflected damage from this, etc.
         /// </remarks>
-        public void CalculateDamage(IUnitEntity attacker, IUnitEntity victim, ISpell spell, ISpellTargetEffectInfo info)
+        public void CalculateDamage(ISpellExecutionContext executionContext, IUnitEntity victim, ISpellTargetEffectInfo info)
         {
-            IDamageDescription damageDescription = new SpellTargetInfo.SpellTargetEffectInfo.DamageDescription
-            {
-                DamageType   = info.Entry.DamageType,
-                CombatResult = CombatResult.Hit
-            };
+            damageDescription.DamageType   = info.Entry.DamageType;
+            damageDescription.CombatResult = CombatResult.Hit;
 
             var castData = new CombatLogCastData
             {
-                CasterId     = attacker.Guid,
+                CasterId     = executionContext.Spell.Caster.Guid,
                 TargetId     = victim.Guid,
-                SpellId      = spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
-                CombatResult = CombatResult.Hit
+                SpellId      = executionContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
+                CombatResult = damageDescription.CombatResult
             };
 
-            if (CalculateDeflect(attacker, victim))
+            if (CalculateDeflect(executionContext.Spell.Caster, victim))
             {
-                info.DropEffect = true;
-                info.AddCombatLog(new CombatLogDeflect
+                damageDescription.CombatResult = CombatResult.Avoid;
+                executionContext.AddCombatLog(new CombatLogDeflect
                     {
                         BMultiHit = false,
                         CastData  = castData
@@ -61,29 +66,54 @@ namespace NexusForever.Game.Combat
                 return;
             }
 
-            uint damage = CalculateBaseDamage(attacker, victim, info.Entry);
+            uint damage = CalculateBaseDamage(executionContext.Spell.Caster, victim, info.Entry);
             damageDescription.RawDamage       = damage;
             damageDescription.RawScaledDamage = damage;
 
             damage = CalculateBaseDamageVariance(damage);
+            uint afterVariance = damage;
 
             damage = GetDamageAfterArmorMitigation(victim, info.Entry.DamageType, damage);
+            uint afterArmor = damage;
 
             // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, Multi-Hit, etc.
 
-            if (CalculateCrit(ref damage, attacker, victim))
+            bool crit = CalculateCrit(ref damage, executionContext.Spell.Caster, victim);
+            if (crit)
                 damageDescription.CombatResult = CombatResult.Critical;
+            uint afterCrit = damage;
 
             uint preGlanceDamage = damage;
-            if (CalculateGlance(ref damage, attacker, victim))
+            bool glance = CalculateGlance(ref damage, executionContext.Spell.Caster, victim);
+            if (glance)
             {
                 uint glanceDamage = preGlanceDamage - damage;
                 // TODO: Add CombatLog
             }
 
+            // diagnostic: where a hit loses its damage (stage by stage)
+            log.LogTrace($"Damage stages for spell {executionContext.Spell.Parameters.SpellInfo.Entry.Id}: raw {damageDescription.RawDamage}, after variance {afterVariance}, after armor {afterArmor} (armor {victim.GetPropertyValue(Property.Armor)}, victim level {victim.Level}), after crit {afterCrit} (crit {crit}), after glance {damage} (glance {glance}).");
+
+            // a timed absorption (the Aegis 4 Defense System) takes the damage before the shield does
+            uint absorbed = Math.Min(victim.DamageAbsorption, damage);
+            if (absorbed > 0u)
+            {
+                victim.DamageAbsorption -= absorbed;
+                damageDescription.AbsorbedAmount = absorbed;
+                damage -= absorbed;
+            }
+
             uint shieldedAmount = CalculateShieldAmount(damage, victim);
-            damage -= shieldedAmount;
-            damageDescription.ShieldAbsorbAmount = shieldedAmount;
+            if (shieldedAmount > damage)
+            {
+                damageDescription.ShieldAbsorbAmount = damage;
+                damage = 0;
+            }
+            else
+            {
+                damageDescription.ShieldAbsorbAmount = shieldedAmount;
+                damage -= shieldedAmount;
+            }
 
             // TODO: Add in other defensive modifiers
 
@@ -92,6 +122,26 @@ namespace NexusForever.Game.Combat
             info.AddDamage(damageDescription);
 
             // TODO: Queue Proc Events*/
+        }
+
+        /// <summary>
+        /// Returns the calculated heal amount and updates the referenced <see cref="ISpellTargetEffectInfo"/> appropriately.
+        /// </summary>
+        public void CalculateHeal(IUnitEntity caster, IUnitEntity target, ISpell spell, ISpellTargetEffectInfo info)
+        {
+            uint heal = CalculateBaseDamage(caster, target, info.Entry);
+            heal = CalculateBaseDamageVariance(heal);
+
+            bool crit = CalculateCrit(ref heal, caster, target);
+
+            info.AddDamage(new DamageDescription
+            {
+                DamageType      = info.Entry.DamageType,
+                RawDamage       = heal,
+                RawScaledDamage = heal,
+                AdjustedDamage  = heal,
+                CombatResult    = crit ? CombatResult.Critical : CombatResult.Hit
+            });
         }
 
         /// <summary>
@@ -179,13 +229,29 @@ namespace NexusForever.Game.Combat
                         break;
                 }
 
-                value += intermediateValue * entry.ParameterValue[i];
+                // ParameterValue is the coefficient of the stat term above (damage = sum of stat * coefficient, e.g. the
+                // creature auto attacks are "Brutality 0.55 + AssaultPower 0.55").
+                // For the spells of players (and pets) the stat term is divided by DamageParameterScale: it was fitted by hand
+                // to the damage of the players (the PerLevel term of CalculateBaseEntityDamage, which is not divided, carries
+                // most of it) and is kept because the damage of the players is right. TODO: not derived from verified data.
+                // The creatures do not use it: the scale was fitted on a creature (27876 "Tear") whose power was 4 times too
+                // low at the time (see the migration FixJabbitholeCreatureAssaultPower), and with it a level 4 creature hit for
+                // 3 to 5 damage and a level 50 one for ~50 against 10000 life. The creatures use the coefficients as they are.
+                value += intermediateValue * (entry.ParameterValue[i] / GetParameterScale(caster));
             }
 
             if (value >= 0f)
                 return MathF.Ceiling(value);
             else
                 return MathF.Floor(value);
+        }
+
+        /// <summary>
+        /// Return the divisor of the coefficients of the stat parameters of a damage effect for the supplied caster.
+        /// </summary>
+        private static float GetParameterScale(IUnitEntity caster)
+        {
+            return caster.Type == EntityType.NonPlayer ? 1f : DamageParameterScale;
         }
 
         private float CalculateBaseEntityDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
@@ -258,7 +324,7 @@ namespace NexusForever.Game.Combat
             float mitigationPct = (armorFormulaEntry.Datafloat0 / victim.Level * armorFormulaEntry.Datafloat01) * victim.GetPropertyValue(Property.Armor) / 100;
 
             if (damageType == DamageType.Physical)
-                mitigationPct += victim.GetPropertyValue(Property.DamageMitigationPctOffsetMagic);
+                mitigationPct += victim.GetPropertyValue(Property.DamageMitigationPctOffsetPhysical);
             else if (damageType == DamageType.Tech)
                 mitigationPct += victim.GetPropertyValue(Property.DamageMitigationPctOffsetTech);
             else if (damageType == DamageType.Magic)
@@ -450,8 +516,12 @@ namespace NexusForever.Game.Combat
                     baseValue = entity.GetPropertyValue(Property.BaseCritChance);
                     break;
                 case Property.RatingCritSeverityIncrease:
-                    // TODO: Confirm Property below
-                    // baseValue = entity.GetPropertyValue(Property.CriticalHitSeverityMultiplier);
+                    // the crit damage multiplier is applied as a whole (damage * mod, see CalculateCrit), so it needs its base value:
+                    // without it every critical hit multiplied the damage by (rating mod) = 0 for anyone without crit severity rating,
+                    // which made players that can crit (BaseCritChance > 0) deal no damage at all on those hits.
+                    // TODO: not confirmed against retail, the base CriticalHitSeverityMultiplier (1.275 for a level 4 Barkblight
+                    // Feeder, rating bonus capped at 300% by GameFormula 1232) is the natural candidate.
+                    baseValue = entity.GetPropertyValue(Property.CriticalHitSeverityMultiplier);
                     break;
                 case Property.RatingDamageReflectAmount:
                 case Property.BaseDamageReflectAmount:

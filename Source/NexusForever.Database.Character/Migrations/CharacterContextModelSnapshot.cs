@@ -17,7 +17,7 @@ namespace NexusForever.Database.Character.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.9")
+                .HasAnnotation("ProductVersion", "10.0.10")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -151,6 +151,133 @@ namespace NexusForever.Database.Character.Migrations
                     b.ToTable("character_appearance", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterAuctionModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<ulong>("BuyoutPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("buyoutPrice");
+
+                    b.Property<ulong>("CharacterId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("characterId");
+
+                    b.Property<uint>("Charges")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("charges");
+
+                    b.Property<DateTime>("CreateTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("createTime")
+                        .HasDefaultValueSql("current_timestamp()");
+
+                    b.Property<ulong>("CurrentBid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("currentBid");
+
+                    b.Property<float>("Durability")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("durability");
+
+                    b.Property<DateTime>("ExpirationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("expirationTime")
+                        .HasDefaultValueSql("current_timestamp()");
+
+                    b.Property<uint>("ItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("itemId");
+
+                    b.Property<ulong>("MinimumBid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("minimumBid");
+
+                    b.Property<uint>("StackCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("stackCount");
+
+                    b.Property<ulong>("TopBidderCharacterId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("topBidderCharacterId");
+
+                    b.HasKey("Id")
+                        .HasName("PRIMARY");
+
+                    b.HasIndex("CharacterId")
+                        .HasDatabaseName("FK__character_auction_characterId__character_id");
+
+                    b.ToTable("character_auction", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterBindModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<ushort>("BindPointId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasDefaultValue((ushort)0)
+                        .HasColumnName("bindPointId");
+
+                    b.Property<ushort>("WorldId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasDefaultValue((ushort)0)
+                        .HasColumnName("worldId");
+
+                    b.Property<float>("X")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("x");
+
+                    b.Property<float>("Y")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("y");
+
+                    b.Property<float>("Z")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("z");
+
+                    b.HasKey("Id")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_bind", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterBoneModel", b =>
                 {
                     b.Property<ulong>("Id")
@@ -171,6 +298,32 @@ namespace NexusForever.Database.Character.Migrations
                         .HasName("PRIMARY");
 
                     b.ToTable("character_bone", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterChallengeModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<ushort>("ChallengeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasDefaultValue((ushort)0)
+                        .HasColumnName("challengeId");
+
+                    b.Property<uint>("CompletionCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("completionCount");
+
+                    b.HasKey("Id", "ChallengeId")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_challenge", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterCostumeItemModel", b =>
@@ -736,6 +889,48 @@ namespace NexusForever.Database.Character.Migrations
                     b.ToTable("character_datacube", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterDiscoveryModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<ushort>("WorldId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasDefaultValue((ushort)0)
+                        .HasColumnName("worldId");
+
+                    b.Property<uint>("CreatureId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("creatureId");
+
+                    b.Property<int>("PositionX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(11)")
+                        .HasDefaultValue(0)
+                        .HasColumnName("positionX");
+
+                    b.Property<int>("PositionZ")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(11)")
+                        .HasDefaultValue(0)
+                        .HasColumnName("positionZ");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("expiresAt");
+
+                    b.HasKey("Id", "WorldId", "CreatureId", "PositionX", "PositionZ")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_discovery", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterEntitlementModel", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1194,6 +1389,44 @@ namespace NexusForever.Database.Character.Migrations
                     b.ToTable("character", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterPathMissionModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<uint>("PathMissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("pathMissionId");
+
+                    b.Property<byte>("Completed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("completed");
+
+                    b.Property<uint>("ObjectiveCompletionFlags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("objectiveCompletionFlags");
+
+                    b.Property<byte>("State")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("state");
+
+                    b.HasKey("Id", "PathMissionId")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_path_mission", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterPathModel", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1393,6 +1626,38 @@ namespace NexusForever.Database.Character.Migrations
                     b.ToTable("character_reputation", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterRewardTrackModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<ushort>("RewardTrackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasDefaultValue((ushort)0)
+                        .HasColumnName("rewardTrackId");
+
+                    b.Property<uint>("ClaimedRewards")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("claimedRewards");
+
+                    b.Property<uint>("RewardPointsEarned")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("rewardPointsEarned");
+
+                    b.HasKey("Id", "RewardTrackId")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_reward_track", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterSpellModel", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1432,6 +1697,12 @@ namespace NexusForever.Database.Character.Migrations
                         .HasDefaultValue((byte)0)
                         .HasColumnName("stat");
 
+                    b.Property<uint>("Data")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("data");
+
                     b.Property<float>("Value")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("float")
@@ -1442,6 +1713,26 @@ namespace NexusForever.Database.Character.Migrations
                         .HasName("PRIMARY");
 
                     b.ToTable("character_stats", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTaxiNodeModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<uint>("TaxiNodeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("taxiNodeId");
+
+                    b.HasKey("Id", "TaxiNodeId")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_taxi_node", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTitleModel", b =>
@@ -1500,6 +1791,64 @@ namespace NexusForever.Database.Character.Migrations
                         .HasName("PRIMARY");
 
                     b.ToTable("character_tradeskill_materials", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTradeskillModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<uint>("TradeskillId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("tradeskillId");
+
+                    b.Property<byte>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("isActive");
+
+                    b.Property<uint>("Tier")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("tier");
+
+                    b.Property<uint>("Xp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("xp");
+
+                    b.HasKey("Id", "TradeskillId")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_tradeskill", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTradeskillSchematicModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<uint>("TradeskillSchematic2Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("tradeskillSchematic2Id");
+
+                    b.HasKey("Id", "TradeskillSchematic2Id")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("character_tradeskill_schematic", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterZonemapHexgroupModel", b =>
@@ -1622,6 +1971,92 @@ namespace NexusForever.Database.Character.Migrations
                     b.ToTable("guild_achievement", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.GuildBankItemModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<uint>("BagIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("bagIndex");
+
+                    b.Property<uint>("Charges")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("charges");
+
+                    b.Property<float>("Durability")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("durability");
+
+                    b.Property<ulong>("GuildId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("guildId");
+
+                    b.Property<uint>("ItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("itemId");
+
+                    b.Property<uint>("StackCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(1u)
+                        .HasColumnName("stackCount");
+
+                    b.Property<byte>("TabIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("tabIndex");
+
+                    b.HasKey("Id")
+                        .HasName("PRIMARY");
+
+                    b.HasIndex("GuildId")
+                        .HasDatabaseName("FK__guild_bank_item_guildId__guild_id");
+
+                    b.ToTable("guild_bank_item", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.GuildBankTabModel", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("id");
+
+                    b.Property<byte>("TabIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("tabIndex");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("varchar(50)")
+                        .HasDefaultValue("")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id", "TabIndex")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("guild_bank_tab", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.GuildDataModel", b =>
                 {
                     b.Property<ulong>("Id")
@@ -1641,6 +2076,12 @@ namespace NexusForever.Database.Character.Migrations
                         .HasColumnType("smallint(5) unsigned")
                         .HasDefaultValue((ushort)0)
                         .HasColumnName("backgroundIconPartId");
+
+                    b.Property<ulong>("BankMoney")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("bankMoney");
 
                     b.Property<ushort>("ForegroundIconPartId")
                         .ValueGeneratedOnAdd()
@@ -1868,6 +2309,38 @@ namespace NexusForever.Database.Character.Migrations
                         .HasDatabaseName("FK__item_ownerId__character_id");
 
                     b.ToTable("item", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.ItemRuneSlotModel", b =>
+                {
+                    b.Property<ulong>("ItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("itemId");
+
+                    b.Property<uint>("SlotIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("slotIndex");
+
+                    b.Property<uint>("RuneItem2Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("runeItem2Id");
+
+                    b.Property<byte>("RuneType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("runeType");
+
+                    b.HasKey("ItemId", "SlotIndex")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("item_rune_slot", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.PropertyBaseModel", b =>
@@ -2394,7 +2867,7 @@ namespace NexusForever.Database.Character.Migrations
                     b.Property<byte>("PropertyInfoId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint(3) unsigned")
-                        .HasDefaultValue((byte)0)
+                        .HasDefaultValue((byte)35)
                         .HasColumnName("propertyInfoId");
 
                     b.Property<byte>("ResourceSharing")
@@ -2523,6 +2996,30 @@ namespace NexusForever.Database.Character.Migrations
                     b.Navigation("Character");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterAuctionModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_auction_characterId__character_id");
+
+                    b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterBindModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithOne("Bind")
+                        .HasForeignKey("NexusForever.Database.Character.Model.CharacterBindModel", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_bind_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterBoneModel", b =>
                 {
                     b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
@@ -2531,6 +3028,18 @@ namespace NexusForever.Database.Character.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_character_bone_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterChallengeModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("Challenge")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_challenge_id__character_id");
 
                     b.Navigation("Character");
                 });
@@ -2595,6 +3104,18 @@ namespace NexusForever.Database.Character.Migrations
                     b.Navigation("Character");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterDiscoveryModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("Discovery")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_discovery_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterEntitlementModel", b =>
                 {
                     b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
@@ -2650,6 +3171,18 @@ namespace NexusForever.Database.Character.Migrations
                         .HasConstraintName("FK__character_mail_recipientId__character_id");
 
                     b.Navigation("Recipient");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterPathMissionModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("PathMission")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_path_mission_id__character_id");
+
+                    b.Navigation("Character");
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterPathModel", b =>
@@ -2724,6 +3257,18 @@ namespace NexusForever.Database.Character.Migrations
                     b.Navigation("Character");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterRewardTrackModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("RewardTrack")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_reward_track_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterSpellModel", b =>
                 {
                     b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
@@ -2748,6 +3293,18 @@ namespace NexusForever.Database.Character.Migrations
                     b.Navigation("Character");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTaxiNodeModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("TaxiNode")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_taxi_node_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
             modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTitleModel", b =>
                 {
                     b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
@@ -2768,6 +3325,30 @@ namespace NexusForever.Database.Character.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK__character_tradeskill_material_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTradeskillModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("Tradeskill")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_tradeskill_id__character_id");
+
+                    b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.CharacterTradeskillSchematicModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.CharacterModel", "Character")
+                        .WithMany("TradeskillSchematics")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__character_tradeskill_schematic_id__character_id");
 
                     b.Navigation("Character");
                 });
@@ -2804,6 +3385,30 @@ namespace NexusForever.Database.Character.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK__guild_achievement_id__guild_id");
+
+                    b.Navigation("Guild");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.GuildBankItemModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.GuildModel", "Guild")
+                        .WithMany("GuildBankItem")
+                        .HasForeignKey("GuildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__guild_bank_item_guildId__guild_id");
+
+                    b.Navigation("Guild");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.GuildBankTabModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.GuildModel", "Guild")
+                        .WithMany("GuildBankTab")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__guild_bank_tab_id__guild_id");
 
                     b.Navigation("Guild");
                 });
@@ -2853,6 +3458,18 @@ namespace NexusForever.Database.Character.Migrations
                         .HasConstraintName("FK__item_ownerId__character_id");
 
                     b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.Character.Model.ItemRuneSlotModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.Character.Model.ItemModel", "Item")
+                        .WithMany("RuneSlots")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__item_rune_slot_itemId__item_id");
+
+                    b.Navigation("Item");
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.ResidenceDecor", b =>
@@ -2916,7 +3533,11 @@ namespace NexusForever.Database.Character.Migrations
 
                     b.Navigation("Appearance");
 
+                    b.Navigation("Bind");
+
                     b.Navigation("Bone");
+
+                    b.Navigation("Challenge");
 
                     b.Navigation("CharacterTitle");
 
@@ -2928,6 +3549,8 @@ namespace NexusForever.Database.Character.Migrations
 
                     b.Navigation("Datacube");
 
+                    b.Navigation("Discovery");
+
                     b.Navigation("Entitlement");
 
                     b.Navigation("Item");
@@ -2937,6 +3560,8 @@ namespace NexusForever.Database.Character.Migrations
                     b.Navigation("Mail");
 
                     b.Navigation("Path");
+
+                    b.Navigation("PathMission");
 
                     b.Navigation("PetCustomisation");
 
@@ -2948,11 +3573,19 @@ namespace NexusForever.Database.Character.Migrations
 
                     b.Navigation("Residence");
 
+                    b.Navigation("RewardTrack");
+
                     b.Navigation("Spell");
 
                     b.Navigation("Stat");
 
+                    b.Navigation("TaxiNode");
+
+                    b.Navigation("Tradeskill");
+
                     b.Navigation("TradeskillMaterials");
+
+                    b.Navigation("TradeskillSchematics");
 
                     b.Navigation("ZonemapHexgroup");
                 });
@@ -2971,6 +3604,10 @@ namespace NexusForever.Database.Character.Migrations
                 {
                     b.Navigation("Achievement");
 
+                    b.Navigation("GuildBankItem");
+
+                    b.Navigation("GuildBankTab");
+
                     b.Navigation("GuildData");
 
                     b.Navigation("GuildMember");
@@ -2983,6 +3620,8 @@ namespace NexusForever.Database.Character.Migrations
             modelBuilder.Entity("NexusForever.Database.Character.Model.ItemModel", b =>
                 {
                     b.Navigation("MailAttachment");
+
+                    b.Navigation("RuneSlots");
                 });
 
             modelBuilder.Entity("NexusForever.Database.Character.Model.ResidenceModel", b =>

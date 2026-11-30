@@ -108,6 +108,8 @@ namespace NexusForever.Game.Entity
         /// </summary>
         /// <param name="earnedXp">Experience to grant</param>
         /// <param name="reason"><see cref="ExpReason"/> for the experience grant</param>
+        public float SpellXpModifier { get; set; }
+
         public void GrantXp(uint earnedXp, ExpReason reason = ExpReason.Cheat)
         {
             // TODO: move to configuration option
@@ -122,7 +124,11 @@ namespace NexusForever.Game.Entity
             if (player.Level >= maxLevel)
                 return;
 
-            // TODO: Apply XP bonuses from current spells or active events
+            // the bonus of the spells that give one (the Experience Station of the Settler)
+            if (SpellXpModifier > 0f)
+                earnedXp += (uint)(earnedXp * SpellXpModifier);
+
+            // TODO: Apply XP bonuses from active events
 
             // Signature XP rate was 25% extra. 
             uint signatureXp = 0u;
@@ -192,8 +198,8 @@ namespace NexusForever.Game.Entity
 
             // Grant Rewards for level up
             player.SpellManager.GrantSpells();
+
             // Unlock LAS slots
-            // Unlock AMPs
             // Add feature access
         }
     }

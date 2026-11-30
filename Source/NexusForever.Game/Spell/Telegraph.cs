@@ -1,9 +1,9 @@
 ﻿using System.Numerics;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
-using NexusForever.Game.Map.Search;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable.Model;
+using NexusForever.Shared;
 using NLog;
 
 namespace NexusForever.Game.Spell
@@ -16,6 +16,20 @@ namespace NexusForever.Game.Spell
         public Vector3 Position { get; private set; }
         public Vector3 Rotation { get; private set; }
         public TelegraphDamageEntry TelegraphDamage { get; }
+
+        /// <summary>
+        /// Whether the telegraph covers the units around the caster and not only the caster, whatever the client data says.
+        /// </summary>
+        /// <remarks>
+        /// The client data marks the friendly area of the Eldan Statue ("Eldan Power", the Scientist raw scan of the Everstar Grove) as "Self" only, and the engine takes it
+        /// for a restriction to the caster, which is the statue: nobody in front of it got the buff. A "Self" telegraph of a creature that hits the players around it is also what
+        /// the other telegraphs of the same flag seem to be, but only the spells that ask for it (<see cref="ISpellParameters.TelegraphHitsOthers"/>) are changed.
+        /// </remarks>
+        public bool HitsOthers { get; init; }
+
+        public TelegraphTargetTypeFlags TelegraphTargetTypeFlags => HitsOthers
+            ? TelegraphTargetTypeFlags.Other
+            : (TelegraphTargetTypeFlags)TelegraphDamage.TargetTypeFlags;
 
         private float casterHitRadius => Caster.HitRadius * 0.5f;
 
@@ -62,14 +76,6 @@ namespace NexusForever.Game.Spell
         }
 
         /// <summary>
-        /// Returns any <see cref="IUnitEntity"/> inside the <see cref="ITelegraph"/>.
-        /// </summary>
-        public IEnumerable<IUnitEntity> GetTargets()
-        {
-            return Caster.Map.Search(Position, GridSearchSize(), new SearchCheckTelegraph(this, Caster));
-        }
-
-        /// <summary>
         /// Returns whether the supplied <see cref="Vector3"/> is inside the telegraph.
         /// </summary>
         public bool InsideTelegraph(Vector3 position, float hitRadius)
@@ -82,6 +88,13 @@ namespace NexusForever.Game.Spell
                 {
                     float telegraphRange = TelegraphDamage.Param00;
                     return Vector2.Distance(new Vector2(Position.X, Position.Z), new Vector2(position.X, position.Z)) <= telegraphRange + hitRadius;
+                }
+                case DamageShape.Ring:
+                {
+                    // Param00 is the inner radius and Param01 the outer one (5 and 10, 10 and 20, ...), the shape of a donut around the position.
+                    // TODO: a few rings have a Param02 (36 for the telegraph 782, 11.5 and 14) that is not used: it may be an arc, in which case the whole ring is too much for them.
+                    float distance = Vector2.Distance(new Vector2(Position.X, Position.Z), new Vector2(position.X, position.Z));
+                    return distance <= TelegraphDamage.Param01 + hitRadius && distance >= TelegraphDamage.Param00 - hitRadius;
                 }
                 case DamageShape.Cone:
                 case DamageShape.LongCone:
@@ -149,6 +162,8 @@ namespace NexusForever.Game.Spell
             {
                 case DamageShape.Circle:
                     return TelegraphDamage.Param00;
+                case DamageShape.Ring:
+                    return TelegraphDamage.Param01;
                 case DamageShape.Cone:
                 case DamageShape.LongCone:
                     return TelegraphDamage.Param01;

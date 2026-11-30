@@ -341,6 +341,128 @@ namespace NexusForever.Game.Guild
             return info;
         }
 
+        [GuildOperationHandler(GuildOperation.WithdrawalLimitChange)]
+        private IGuildResultInfo GuildOperationWithdrawalLimitChange(IGuildMember member, IPlayer player, ClientGuildOperation operation)
+        {
+            IGuildRank rank = null;
+            IGuildResultInfo GetResult()
+            {
+                if (!member.Rank.HasPermission(GuildRankPermission.EditLowerRankPermissions))
+                    return new GuildResultInfo(GuildResult.RankLacksRankRenamePermission);
+
+                rank = GetRank((byte)operation.Rank);
+                if (rank == null)
+                    return new GuildResultInfo(GuildResult.InvalidRank, Identity, operation.TextValue, operation.Rank);
+
+                if (member.Rank.Index >= operation.Rank)
+                    return new GuildResultInfo(GuildResult.CanOnlyModifyLowerRanks);
+
+                return new GuildResultInfo(GuildResult.Success);
+            }
+
+            IGuildResultInfo info = GetResult();
+            if (info.Result == GuildResult.Success)
+            {
+                rank.BankMoneyWithdrawlLimits = operation.Data.UInt64Data;
+
+                AnnounceGuildRankChange();
+                AnnounceGuildResult(GuildResult.RankModified, operation.Rank, operation.TextValue);
+            }
+
+            return info;
+        }
+
+        [GuildOperationHandler(GuildOperation.BankTabPermissions)]
+        private IGuildResultInfo GuildOperationBankTabPermissions(IGuildMember member, IPlayer player, ClientGuildOperation operation)
+        {
+            IGuildRank rank = null;
+            IGuildResultInfo GetResult()
+            {
+                if (!member.Rank.HasPermission(GuildRankPermission.EditLowerRankPermissions))
+                    return new GuildResultInfo(GuildResult.RankLacksRankRenamePermission);
+
+                rank = GetRank((byte)operation.Rank);
+                if (rank == null)
+                    return new GuildResultInfo(GuildResult.InvalidRank, Identity, operation.TextValue, operation.Rank);
+
+                if (member.Rank.Index >= operation.Rank)
+                    return new GuildResultInfo(GuildResult.CanOnlyModifyLowerRanks);
+
+                return new GuildResultInfo(GuildResult.Success);
+            }
+
+            IGuildResultInfo info = GetResult();
+            if (info.Result == GuildResult.Success)
+            {
+                rank.BankPermissions = operation.Data.UInt64Data;
+
+                AnnounceGuildRankChange();
+                AnnounceGuildResult(GuildResult.RankModified, operation.Rank, operation.TextValue);
+            }
+
+            return info;
+        }
+
+        [GuildOperationHandler(GuildOperation.MakeLeader)]
+        private IGuildResultInfo GuildOperationMakeLeader(IGuildMember member, IPlayer player, ClientGuildOperation operation)
+        {
+            IGuildMember targetMember = null;
+            IGuildResultInfo GetResult()
+            {
+                if (member.Rank.Index != 0)
+                    return new GuildResultInfo(GuildResult.RankLacksSufficientPermissions);
+
+                targetMember = GetMember(operation.TextValue);
+                if (targetMember == null)
+                    return new GuildResultInfo(GuildResult.CharacterNotInYourGuild, referenceString: operation.TextValue);
+
+                if (targetMember.CharacterId == member.CharacterId)
+                    return new GuildResultInfo(GuildResult.MemberAlreadyGuildMaster, referenceString: operation.TextValue);
+
+                return new GuildResultInfo(GuildResult.Success);
+            }
+
+            IGuildResultInfo info = GetResult();
+            if (info.Result == GuildResult.Success)
+            {
+                // swap ranks rather than just promoting the target, so the outgoing leader ends up somewhere
+                // sensible instead of stuck on the leader rank with no one else on it
+                IGuildRank leaderRank         = member.Rank;
+                IGuildRank targetPreviousRank = targetMember.Rank;
+
+                MemberChangeRank(targetMember, leaderRank);
+                MemberChangeRank(member, targetPreviousRank);
+
+                AnnounceGuildMemberChange(member);
+                AnnounceGuildMemberChange(targetMember);
+                AnnounceGuildResult(GuildResult.PromotedToGuildMaster, referenceText: operation.TextValue);
+            }
+
+            return info;
+        }
+
+        [GuildOperationHandler(GuildOperation.GuildRename)]
+        private IGuildResultInfo GuildOperationGuildRename(IGuildMember member, IPlayer player, ClientGuildOperation operation)
+        {
+            IGuildResultInfo GetResult()
+            {
+                if (member.Rank.Index != 0)
+                    return new GuildResultInfo(GuildResult.RankLacksSufficientPermissions);
+
+                if (!TextFilterManager.Instance.IsTextValid(operation.TextValue)
+                    || !TextFilterManager.Instance.IsTextValid(operation.TextValue, UserText.GuildName))
+                    return new GuildResultInfo(GuildResult.InvalidGuildName);
+
+                return new GuildResultInfo(GuildResult.Success);
+            }
+
+            IGuildResultInfo info = GetResult();
+            if (info.Result == GuildResult.Success)
+                RenameGuild(operation.TextValue);
+
+            return info;
+        }
+
         [GuildOperationHandler(GuildOperation.RosterRequest)]
         private void GuildOperationRosterRequest(IGuildMember member, IPlayer player, ClientGuildOperation operation)
         {

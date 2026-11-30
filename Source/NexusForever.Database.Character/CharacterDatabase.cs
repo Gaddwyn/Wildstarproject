@@ -120,9 +120,16 @@ namespace NexusForever.Database.Character
                 .Include(c => c.Appearance)
                 .Include(c => c.Customisation)
                 .Include(c => c.Item)
+                    .ThenInclude(c => c.RuneSlots)
                 .Include(c => c.Bone)
                 .Include(c => c.Currency)
                 .Include(c => c.Path)
+                .Include(c => c.PathMission)
+                .Include(c => c.TaxiNode)
+                .Include(c => c.Bind)
+                .Include(c => c.Discovery)
+                .Include(c => c.RewardTrack)
+                .Include(c => c.Challenge)
                 .Include(c => c.CharacterTitle)
                 .Include(c => c.Stat)
                 .Include(c => c.Costume)
@@ -142,7 +149,9 @@ namespace NexusForever.Database.Character
                     .ThenInclude(c => c.QuestObjective)
                 .Include(c => c.Entitlement)
                 .Include(c => c.Achievement)
+                .Include(c => c.Tradeskill)
                 .Include(c => c.TradeskillMaterials)
+                .Include(c => c.TradeskillSchematics)
                 .Include(c => c.Reputation)
                 .ToListAsync();
         }
@@ -175,6 +184,23 @@ namespace NexusForever.Database.Character
                 .Max();
         }
 
+        public ulong GetNextAuctionId()
+        {
+            using var context = new CharacterContext(config);
+            return context.CharacterAuction
+                .Select(r => r.Id)
+                .DefaultIfEmpty()
+                .Max();
+        }
+
+        public List<CharacterAuctionModel> GetAuctions()
+        {
+            using var context = new CharacterContext(config);
+            return context.CharacterAuction
+                .AsNoTracking()
+                .ToList();
+        }
+
         public ulong GetNextGuildId()
         {
             using var context = new CharacterContext(config);
@@ -193,6 +219,8 @@ namespace NexusForever.Database.Character
                 .Include(g => g.GuildMember)
                 .Include(g => g.GuildData)
                 .Include(g => g.Achievement)
+                .Include(g => g.GuildBankTab)
+                .Include(g => g.GuildBankItem)
                 .ToList();
         }
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.Extensions.Logging;
 using NexusForever.Database;
 using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
@@ -20,17 +21,20 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Character
     {
         #region Dependency Injection
 
+        private readonly ILogger<CharacterDeleteHandler> log;
         private readonly IGlobalGuildManager globalGuildManager;
         private readonly IDatabaseManager databaseManager;
         private readonly IGlobalResidenceManager globalResidenceManager;
         private readonly ICharacterManager characterManager;
 
         public CharacterDeleteHandler(
+            ILogger<CharacterDeleteHandler> log,
             IGlobalGuildManager globalGuildManager,
             IDatabaseManager databaseManager,
             IGlobalResidenceManager globalResidenceManager,
             ICharacterManager characterManager)
         {
+            this.log                    = log;
             this.globalGuildManager     = globalGuildManager;
             this.databaseManager        = databaseManager;
             this.globalResidenceManager = globalResidenceManager;
@@ -49,7 +53,10 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Character
             (CharacterModifyResult, uint) GetResult()
             {
                 if (characterToDelete == null)
+                {
+                    log.LogWarning($"Character {characterDelete.CharacterId} can't be deleted: it is not one of the characters of the account.");
                     return (CharacterModifyResult.DeleteFailed, 0);
+                }
 
                 // TODO: Not sure if this is definitely the case, but put it in for good measure
                 if (characterToDelete.Mail.Count > 0)
@@ -57,14 +64,20 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Character
                     foreach (CharacterMailModel characterMail in characterToDelete.Mail)
                     {
                         if (characterMail.Attachment.Count > 0)
+                        {
+                            log.LogWarning($"Character {characterToDelete.Name} ({characterToDelete.Id}) can't be deleted: mail {characterMail.Id} still has {characterMail.Attachment.Count} attachment(s).");
                             return (CharacterModifyResult.DeleteFailed, 0);
+                        }
                     }
                 }
 
                 uint leaderCount = (uint)globalGuildManager.GetCharacterGuilds(characterToDelete.Id)
                     .Count(g => g.LeaderId == characterDelete.CharacterId);
                 if (leaderCount > 0)
+                {
+                    log.LogWarning($"Character {characterToDelete.Name} ({characterToDelete.Id}) can't be deleted: leader of {leaderCount} guild(s).");
                     return (CharacterModifyResult.DeleteFailed, leaderCount);
+                }
 
                 return (CharacterModifyResult.DeleteOk, 0);
             }

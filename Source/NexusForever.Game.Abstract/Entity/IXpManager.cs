@@ -9,6 +9,11 @@ namespace NexusForever.Game.Abstract.Entity
         uint RestBonusXp { get; }
 
         /// <summary>
+        /// Extra experience of the experience a spell gives (+0.1 is +10%), kept while the spell lasts (the Experience Station of the Settler improvements). Not persisted.
+        /// </summary>
+        float SpellXpModifier { get; set; }
+
+        /// <summary>
         /// Grants <see cref="IPlayer"/> the supplied experience, handling level up if necessary.
         /// </summary>
         /// <param name="earnedXp">Experience to grant</param>

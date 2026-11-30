@@ -101,6 +101,11 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         Vector3 GetPosition();
 
         /// <summary>
+        /// Return the height of the ground where this entity, controlled by the client, stood a short while ago within the supplied horizontal distance of the supplied point.
+        /// </summary>
+        bool TryGetGroundHeight(float x, float z, float radius, out float height);
+
+        /// <summary>
         /// Set position with the supplied <see cref="Vector3"/>.
         /// </summary>
         /// <remarks>
@@ -129,9 +134,9 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         void SetPositionMultiSpline(List<ushort> splineIds, SplineMode mode, float speed);
 
         /// <summary>
-        /// NYI
+        /// Launch a new projectile with the supplied flight time, gravity and position.
         /// </summary>
-        void SetPositionProjectile();
+        void SetPositionProjectile(uint flightTime, float gravity, Vector3 position);
 
         /// <summary>
         /// Return the current velocity.
@@ -146,7 +151,7 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         /// <summary>
         /// Set velocity with the supplied <see cref="Vector3"/> key and time values.
         /// </summary>
-        void SetVelocityKeys();
+        void SetVelocityKeys(List<uint> times, List<Vector3> velocities);
 
         /// <summary>
         /// Set velocity with the default values.
@@ -192,9 +197,9 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         void SetRotationKeys(List<uint> times, List<Vector3> rotations);
 
         /// <summary>
-        /// NYI
+        /// Set rotation to follow the rotation of the nodes of the supplied spline with <see cref="SplineMode"/> and speed.
         /// </summary>
-        void SetRotationSpline();
+        void SetRotationSpline(ushort splineId, SplineMode mode, float speed);
 
         /// <summary>
         /// NYI
@@ -284,9 +289,20 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         void SetModeDefault();
 
         /// <summary>
+        /// Launch a new chase spline, chasing the supplied <see cref="IWorldEntity"/> at distance.
+        /// </summary>
+        void Chase(IWorldEntity entity, float distance);
+
+        /// <summary>
         /// Launch a new spline with the supplied nodes, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
         void LaunchSpline(List<Vector3> nodes, SplineType type, SplineMode mode, float speed);
+
+        /// <summary>
+        /// Launch a new linear spline from where the entity is to the supplied destination, along the terrain of the map every 2 units (the height goes evenly from the start to the
+        /// destination where the map has no terrain) instead of in a straight line over whatever is between them.
+        /// </summary>
+        void LaunchPathTo(Vector3 destination, float speed);
 
         /// <summary>
         /// Launch a new spline with the supplied spline id, <see cref="SplineMode"/> and speed.
@@ -305,5 +321,6 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         /// Launch a new follow spline, following the supplied <see cref="IWorldEntity"/> at distance.
         /// </summary>
         void Follow(IWorldEntity entity, float distance);
+
     }
 }

@@ -5,6 +5,7 @@ using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Static.Achievement;
 using NexusForever.Game.Static.Entity;
+using NexusForever.Game.Static.Quest;
 using NexusForever.GameTable.Model;
 using NexusForever.Network;
 using NexusForever.Network.World.Message.Model;
@@ -136,6 +137,51 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
+        /// Return whether all of the supplied items (item id and count) fit in <see cref="InventoryLocation.Inventory"/>: the room that is left in the stacks that exist
+        /// and the free bag indexes for the rest. The same rules as <see cref="ItemCreate(InventoryLocation, IItemInfo, uint, ItemUpdateReason, uint)"/>.
+        /// </summary>
+        public bool HasRoomFor(IEnumerable<(uint ItemId, uint Count)> items, uint extraSlots = 0u)
+        {
+            IBag bag = GetBag(InventoryLocation.Inventory);
+            if (bag == null)
+                throw new ArgumentException();
+
+            uint slotsNeeded = 0u;
+            foreach (IGrouping<uint, (uint ItemId, uint Count)> group in items.Where(i => i.ItemId != 0u && i.Count != 0u).GroupBy(i => i.ItemId))
+            {
+                IItemInfo info = ItemManager.Instance.GetItemInfo(group.Key);
+                if (info == null)
+                    continue;
+
+                uint count = (uint)group.Sum(i => i.Count);
+                if (info.IsStackable())
+                {
+                    uint maxStack = info.Entry.MaxStackCount;
+                    foreach (IItem item in bag.Where(i => i.Info?.Id == info.Id && i.StackCount < maxStack))
+                        count -= Math.Min(count, maxStack - item.StackCount);
+
+                    slotsNeeded += (count + maxStack - 1u) / maxStack;
+                }
+                else
+                    slotsNeeded += count;
+            }
+
+            return slotsNeeded <= bag.SlotsRemaining + extraSlots;
+        }
+
+        /// <summary>
+        /// Returns the count of items with id in <see cref="InventoryLocation.Inventory"/>.
+        /// </summary>
+        public uint GetItemCount(uint itemId)
+        {
+            IBag bag = GetBag(InventoryLocation.Inventory);
+            if (bag == null)
+                throw new ArgumentException();
+
+            return (uint)bag.Where(i => i.Id == itemId).Sum(i => (long)i.StackCount);
+        }
+
+        /// <summary>
         /// Returns if the count of items with id exists in <see cref="InventoryLocation.Inventory"/>.
         /// </summary>
         public bool HasItemCount(uint itemId, uint count)
@@ -224,21 +270,23 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
-        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack.
+        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack. Returns the
+        /// portion of <paramref name="count"/> that didn't fit (0 if everything was created).
         /// </summary>
-        public void ItemCreate(InventoryLocation location, uint itemId, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0)
+        public uint ItemCreate(InventoryLocation location, uint itemId, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0)
         {
             IItemInfo info = ItemManager.Instance.GetItemInfo(itemId);
             if (info == null)
                 throw new ArgumentNullException();
 
-            ItemCreate(location, info, count, reason, charges);
+            return ItemCreate(location, info, count, reason, charges);
         }
 
         /// <summary>
-        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack.
+        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack. Returns the
+        /// portion of <paramref name="count"/> that didn't fit (0 if everything was created).
         /// </summary>
-        public void ItemCreate(InventoryLocation location, IItemInfo info, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0)
+        public uint ItemCreate(InventoryLocation location, IItemInfo info, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0)
         {
             if (info == null)
                 throw new ArgumentNullException();
@@ -246,6 +294,8 @@ namespace NexusForever.Game.Entity
             IBag bag = GetBag(location);
             if (bag == null)
                 throw new ArgumentException();
+
+            uint requested = count;
 
             // update any existing stacks before creating new items
             if (info.IsStackable())
@@ -272,16 +322,21 @@ namespace NexusForever.Game.Entity
                 {
                     // If there is remaining count left, and this was created by SupplySatchelManager, then return the rest to the client.
                     if (count > 0 && reason == ItemUpdateReason.ResourceConversion)
-                        player.SupplySatchelManager.AddAmount(new Item(characterId, info, count, charges), count);
-                    else
                     {
-                        player.Session.EnqueueMessageEncrypted(new ServerItemError
-                        {
-                            ErrorCode = GenericError.ItemInventoryFull
-                        });
+                        player.SupplySatchelManager.AddAmount(new Item(characterId, info, count, charges), count);
+                        return 0u;
                     }
 
-                    return;
+                    player.Session.EnqueueMessageEncrypted(new ServerItemError
+                    {
+                        ErrorCode = GenericError.ItemInventoryFull
+                    });
+
+                    uint granted = requested - count;
+                    if (granted > 0u)
+                        player?.QuestManager.ObjectiveUpdate(QuestObjectiveType.CollectItem, info.Id, granted);
+
+                    return count;
                 }
 
                 var item = new Item(characterId, info, Math.Min(count, info.IsStackable() ? info.Entry.MaxStackCount : 1), charges);
@@ -301,6 +356,10 @@ namespace NexusForever.Game.Entity
 
                 count -= item.StackCount;
             }
+
+            player?.QuestManager.ObjectiveUpdate(QuestObjectiveType.CollectItem, info.Id, requested);
+
+            return 0u;
         }
 
         /// <summary>
@@ -752,6 +811,21 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
+        /// Returns whether <see cref="IItem"/> can be used: it has a charge or a stack left, or it is a re-usable item.
+        /// </summary>
+        public bool CanItemUse(IItem item)
+        {
+            if (item == null)
+                throw new ArgumentNullException(nameof(item), "Item is null.");
+
+            // This should only apply for re-usable items, like Quest Clickies.
+            if (item.Info.Entry.MaxCharges == 0 && item.Info.Entry.MaxStackCount == 1)
+                return true;
+
+            return !(item.Charges <= 0 && item.Info.Entry.MaxCharges > 1 || item.StackCount <= 0 && item.Info.Entry.MaxStackCount > 1);
+        }
+
+        /// <summary>
         /// Apply stack updates and deletion to <see cref="IItem"/> on use
         /// </summary>
         public bool ItemUse(IItem item)
@@ -763,13 +837,22 @@ namespace NexusForever.Game.Entity
             if (item.Info.Entry.MaxCharges == 0 && item.Info.Entry.MaxStackCount == 1)
                 return true;
 
-            if (item.Charges <= 0 && item.Info.Entry.MaxCharges > 1 || item.StackCount <= 0 && item.Info.Entry.MaxStackCount > 1)
+            if (!CanItemUse(item))
                 return false;
 
             player.AchievementManager.CheckAchievements(player, AchievementType.ItemConsume, item.Id);
 
             if (item.Charges >= 1 && item.Info.Entry.MaxStackCount == 1)
+            {
                 item.Charges--;
+
+                // the client shows the charges of the item (the weapons of the Weapon Lockbox start at 5/5)
+                player.Session.EnqueueMessageEncrypted(new ServerItemCharges
+                {
+                    ItemGuid = item.Guid,
+                    Charges  = item.Charges
+                });
+            }
 
             if (item.Info.Entry.MaxStackCount > 1 && item.StackCount > 0)
                 ItemStackCountUpdate(item, item.StackCount - 1);

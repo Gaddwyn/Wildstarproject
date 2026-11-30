@@ -24,8 +24,9 @@ namespace NexusForever.Script.Watcher
                 Path                  = Path.GetDirectoryName(path),
                 Filter                = Path.GetFileName(path),
                 IncludeSubdirectories = true,
-                NotifyFilter          = NotifyFilters.Attributes | NotifyFilters.CreationTime | NotifyFilters.DirectoryName
-                    | NotifyFilters.FileName | NotifyFilters.LastAccess | NotifyFilters.LastWrite | NotifyFilters.Security | NotifyFilters.Size,
+                // only real modifications, see SourceWatcher
+                NotifyFilter          = NotifyFilters.CreationTime | NotifyFilters.DirectoryName | NotifyFilters.FileName
+                    | NotifyFilters.LastWrite | NotifyFilters.Size,
             };
 
             watcher.Changed += RaiseEvent;

@@ -7,6 +7,7 @@ using NexusForever.Database;
 using NexusForever.Database.Configuration.Model;
 using NexusForever.Game;
 using NexusForever.Game.Abstract.Chat.Format;
+using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
 using NexusForever.Game.Abstract.PublicEvent;
@@ -17,12 +18,13 @@ using NexusForever.Game.Customisation;
 using NexusForever.Game.Entity;
 using NexusForever.Game.Guild;
 using NexusForever.Game.Housing;
+using NexusForever.Game.Loot;
 using NexusForever.Game.Map;
+using NexusForever.Game.Marketplace;
 using NexusForever.Game.Quest;
 using NexusForever.Game.RBAC;
 using NexusForever.Game.Reputation;
 using NexusForever.Game.Server;
-using NexusForever.Game.Spell;
 using NexusForever.Game.Storefront;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Text.Filter;
@@ -52,9 +54,11 @@ namespace NexusForever.WorldServer.Service
         private readonly IMatchingManager matchingManager;
         private readonly IMatchManager matchManager;
         private readonly IPublicEventTemplateManager publicEventManager;
+        private readonly ICreatureInfoManager creatureInfoManager;
         private readonly IChatFormatManager chatFormatManager;
         private readonly IWorldManager worldManager;
 
+        // TODO: this really should be split into multiple HostedServices
         public HostedService(
             ILogger<IHostedService> log,
             IServiceProvider serviceProvider,
@@ -65,22 +69,24 @@ namespace NexusForever.WorldServer.Service
             IMatchingManager matchingManager,
             IMatchManager matchManager,
             IPublicEventTemplateManager publicEventManager,
+            ICreatureInfoManager creatureInfoManager,
             IChatFormatManager chatFormatManager,
             IWorldManager worldManager)
         {
-            this.log               = log;
+            this.log = log;
 
             LegacyServiceProvider.Provider = serviceProvider;
 
-            this.scriptManager      = scriptManager;
-            this.loginQueueManager  = loginQueueManager;
-            this.networkManager     = networkManager;
-            this.messageManager     = messageManager;
-            this.matchingManager    = matchingManager;
-            this.matchManager       = matchManager;
-            this.publicEventManager = publicEventManager;
-            this.chatFormatManager  = chatFormatManager;
-            this.worldManager       = worldManager;
+            this.scriptManager       = scriptManager;
+            this.loginQueueManager   = loginQueueManager;
+            this.networkManager      = networkManager;
+            this.messageManager      = messageManager;
+            this.matchingManager     = matchingManager;
+            this.matchManager        = matchManager;
+            this.publicEventManager  = publicEventManager;
+            this.creatureInfoManager = creatureInfoManager;
+            this.chatFormatManager   = chatFormatManager;
+            this.worldManager        = worldManager;
         }
 
         #endregion
@@ -92,8 +98,6 @@ namespace NexusForever.WorldServer.Service
         {
             log.LogInformation("Starting...");
 
-            SharedConfiguration.Instance.Initialise<WorldServerConfiguration>();
-
             DatabaseManager.Instance.Initialise(SharedConfiguration.Instance.Get<DatabaseConfig>());
             DatabaseManager.Instance.Migrate();
 
@@ -103,6 +107,7 @@ namespace NexusForever.WorldServer.Service
             RBACManager.Instance.Initialise();
 
             DisableManager.Instance.Initialise();
+            WorldZoneOverrideManager.Instance.Initialise();
 
             scriptManager.Initialise();
 
@@ -111,6 +116,7 @@ namespace NexusForever.WorldServer.Service
             MapIOManager.Instance.Initialise();
             SearchManager.Instance.Initialise();
             EntityManager.Instance.Initialise();
+            creatureInfoManager.Initialise();
             EntityCommandManager.Instance.Initialise();
             EntityCacheManager.Instance.Initialise();
             FactionManager.Instance.Initialise();
@@ -124,10 +130,11 @@ namespace NexusForever.WorldServer.Service
 
             AssetManager.Instance.Initialise();
             ItemManager.Instance.Initialise();
-            GlobalSpellManager.Instance.Initialise();
             GlobalQuestManager.Instance.Initialise();
 
             GlobalStorefrontManager.Instance.Initialise();
+            GlobalLootManager.Instance.Initialise();
+            GlobalAuctionManager.Instance.Initialise();
             ServerManager.Instance.Initialise(RealmContext.Instance.RealmId);
 
             TextFilterManager.Instance.Initialise();
@@ -152,6 +159,7 @@ namespace NexusForever.WorldServer.Service
                 BuybackManager.Instance.Update(lastTick);
                 GlobalQuestManager.Instance.Update(lastTick);
                 GlobalGuildManager.Instance.Update(lastTick);
+                GlobalAuctionManager.Instance.Update(lastTick);
                 GlobalResidenceManager.Instance.Update(lastTick); // must be after guild update
 
                 loginQueueManager.Update(lastTick);

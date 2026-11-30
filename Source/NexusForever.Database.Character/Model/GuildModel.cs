@@ -20,5 +20,7 @@ namespace NexusForever.Database.Character.Model
         public ICollection<GuildMemberModel> GuildMember { get; set; } = new HashSet<GuildMemberModel>();
         public ICollection<GuildAchievementModel> Achievement { get; set; } = new HashSet<GuildAchievementModel>();
         public ICollection<ResidenceModel> Residence { get; set; } = new HashSet<ResidenceModel>();
+        public ICollection<GuildBankTabModel> GuildBankTab { get; set; } = new HashSet<GuildBankTabModel>();
+        public ICollection<GuildBankItemModel> GuildBankItem { get; set; } = new HashSet<GuildBankItemModel>();
     }
 }

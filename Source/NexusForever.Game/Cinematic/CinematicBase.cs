@@ -21,6 +21,7 @@ namespace NexusForever.Game.Cinematic
         public List<ICamera> Cameras { get; } = [];
         public ITransition StartTransition { get; protected set; }
         public ITransition EndTransition { get; protected set; }
+        public Action<IPlayer> OnEnded { get; set; }
 
         protected IActor playerActor;
 

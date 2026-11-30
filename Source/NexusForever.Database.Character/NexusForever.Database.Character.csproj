@@ -6,6 +6,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NexusForever.Database\NexusForever.Database.csproj" />
+    <ProjectReference Include="..\NexusForever.Game.Static\NexusForever.Game.Static.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- design-time only, required to run `dotnet ef migrations add` against this project -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 
 </Project>

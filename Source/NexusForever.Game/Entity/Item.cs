@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Static.Crafting;
 using NexusForever.Game.Static.Entity;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
@@ -144,6 +145,24 @@ namespace NexusForever.Game.Entity
 
         public Dictionary<Property, float> InnateProperties { get; private set; } = new Dictionary<Property, float>();
 
+        private readonly Dictionary<uint, (RuneType Type, uint RuneItem2Id)> runeSlots = new();
+        private readonly HashSet<uint> dirtyRuneSlots = new();
+        private readonly HashSet<uint> existingRuneSlotRows = new();
+        private uint definedRuneSlotCount;
+
+        public uint RuneSlotCount => (uint)runeSlots.Count;
+
+        public uint MaxRuneSlots
+        {
+            get
+            {
+                ItemRuneInstanceEntry entry = Info != null
+                    ? GameTableManager.Instance.ItemRuneInstance.GetEntry(Info.Entry.ItemRuneInstanceId)
+                    : null;
+                return entry?.SocketCountMax ?? 0u;
+            }
+        }
+
         /// <summary>
         /// Create a new <see cref="IItem"/> from an existing database model.
         /// </summary>
@@ -164,7 +183,16 @@ namespace NexusForever.Game.Entity
             else
                 SpellEntry = GameTableManager.Instance.Spell4Base.GetEntry(model.ItemId);
 
+            InitialiseRuneSlots(model.RuneSlots);
+
             saveMask = ItemSaveMask.None;
+
+            // the items that were created before the charges were set (see the constructor below) are saved with none
+            if (Info != null && charges == 0u && Info.Entry.MaxCharges > 0u)
+            {
+                charges   = Info.Entry.MaxCharges;
+                saveMask |= ItemSaveMask.Charges;
+            }
         }
 
         /// <summary>
@@ -178,9 +206,15 @@ namespace NexusForever.Game.Entity
             PreviousLocation = InventoryLocation.None;
             bagIndex         = 0u;
             stackCount       = count;
-            charges          = initialCharges;
             durability       = 1.0f;
             Info             = info;
+
+            // an item with charges starts with all of them: the loot, the vendors, the rewards and the crafting all create items with none (0), and the client
+            // refuses to use a consumable that has no charge ("Insufficient charges"): the Medishots and the rations have 1 charge and a stack of 50 or 99.
+            // An item with no charge left is deleted when it is used, so 0 is never a state that an item is meant to be created in.
+            charges          = initialCharges == 0u ? info.Entry.MaxCharges : initialCharges;
+
+            InitialiseRuneSlots();
 
             saveMask         = ItemSaveMask.Create;
         }
@@ -201,7 +235,108 @@ namespace NexusForever.Game.Entity
             durability       = 0.0f;
             SpellEntry       = entry;
 
+            InitialiseRuneSlots();
+
             saveMask         = ItemSaveMask.Create;
+        }
+
+        private void InitialiseRuneSlots(IEnumerable<ItemRuneSlotModel> savedSlots = null)
+        {
+            ItemRuneInstanceEntry runeInstanceEntry = Info != null
+                ? GameTableManager.Instance.ItemRuneInstance.GetEntry(Info.Entry.ItemRuneInstanceId)
+                : null;
+
+            if (runeInstanceEntry != null)
+            {
+                definedRuneSlotCount = runeInstanceEntry.DefinedSocketCount;
+                uint[] definedTypes =
+                {
+                    runeInstanceEntry.DefinedSocketType00, runeInstanceEntry.DefinedSocketType01,
+                    runeInstanceEntry.DefinedSocketType02, runeInstanceEntry.DefinedSocketType03,
+                    runeInstanceEntry.DefinedSocketType04, runeInstanceEntry.DefinedSocketType05,
+                    runeInstanceEntry.DefinedSocketType06, runeInstanceEntry.DefinedSocketType07
+                };
+
+                for (uint i = 0; i < definedRuneSlotCount && i < definedTypes.Length; i++)
+                    runeSlots[i] = ((RuneType)definedTypes[i], 0u);
+            }
+
+            if (savedSlots == null)
+                return;
+
+            // saved rows override the defined-slot defaults above (eg. a rune installed in a defined slot)
+            // and additionally carry any dynamically-unlocked slots (index >= definedRuneSlotCount), whose
+            // rolled type only exists in the database, not in Item2/ItemRuneInstance
+            foreach (ItemRuneSlotModel slotModel in savedSlots)
+            {
+                runeSlots[slotModel.SlotIndex] = ((RuneType)slotModel.RuneType, slotModel.RuneItem2Id);
+                existingRuneSlotRows.Add(slotModel.SlotIndex);
+            }
+        }
+
+        /// <summary>
+        /// Returns the <see cref="RuneType"/> of the supplied slot, or null if that slot isn't unlocked.
+        /// </summary>
+        public RuneType? GetRuneSlotType(uint slotIndex)
+        {
+            return runeSlots.TryGetValue(slotIndex, out (RuneType Type, uint RuneItem2Id) slot) ? slot.Type : null;
+        }
+
+        /// <summary>
+        /// Returns the Item2Id of the rune installed in the supplied slot, or 0 if empty/not unlocked.
+        /// </summary>
+        public uint GetRuneSlotItem(uint slotIndex)
+        {
+            return runeSlots.TryGetValue(slotIndex, out (RuneType Type, uint RuneItem2Id) slot) ? slot.RuneItem2Id : 0u;
+        }
+
+        /// <summary>
+        /// Unlock a new rune slot of the supplied <see cref="RuneType"/>. Returns false if already at
+        /// <see cref="MaxRuneSlots"/>.
+        /// </summary>
+        public bool AddRuneSlot(RuneType type)
+        {
+            // slots are unlocked contiguously starting from 0, so the next free index is simply the current count
+            uint nextIndex = (uint)runeSlots.Count;
+            if (nextIndex >= MaxRuneSlots)
+                return false;
+
+            runeSlots[nextIndex] = (type, 0u);
+            dirtyRuneSlots.Add(nextIndex);
+            return true;
+        }
+
+        /// <summary>
+        /// Reroll the <see cref="RuneType"/> of an existing, empty, dynamically-added rune slot. Returns false
+        /// if the slot doesn't exist, is a pre-defined slot, or already has a rune installed.
+        /// </summary>
+        public bool RerollRuneSlot(uint slotIndex, RuneType type)
+        {
+            if (slotIndex < definedRuneSlotCount)
+                return false;
+
+            if (!runeSlots.TryGetValue(slotIndex, out (RuneType Type, uint RuneItem2Id) slot))
+                return false;
+
+            if (slot.RuneItem2Id != 0u)
+                return false;
+
+            runeSlots[slotIndex] = (type, 0u);
+            dirtyRuneSlots.Add(slotIndex);
+            return true;
+        }
+
+        /// <summary>
+        /// Install (or clear, with itemId 0) a rune into an existing slot. Returns false if the slot doesn't exist.
+        /// </summary>
+        public bool SetRuneSlotItem(uint slotIndex, uint runeItem2Id)
+        {
+            if (!runeSlots.TryGetValue(slotIndex, out (RuneType Type, uint RuneItem2Id) slot))
+                return false;
+
+            runeSlots[slotIndex] = (slot.Type, runeItem2Id);
+            dirtyRuneSlots.Add(slotIndex);
+            return true;
         }
 
         /// <summary>
@@ -289,7 +424,54 @@ namespace NexusForever.Game.Entity
                 }
             }
 
+            // the item_rune_slot rows cascade-delete with their parent item, no need to touch them separately
+            // when this item itself is being deleted
+            if ((saveMask & ItemSaveMask.Delete) == 0)
+                SaveRuneSlots(context);
+
             saveMask = ItemSaveMask.None;
+        }
+
+        private void SaveRuneSlots(CharacterContext context)
+        {
+            foreach (uint slotIndex in dirtyRuneSlots)
+            {
+                bool hadRow = existingRuneSlotRows.Contains(slotIndex);
+                bool haveSlot = runeSlots.TryGetValue(slotIndex, out (RuneType Type, uint RuneItem2Id) slot);
+                bool shouldHaveRow = haveSlot && (slotIndex >= definedRuneSlotCount || slot.RuneItem2Id != 0u);
+
+                if (!shouldHaveRow)
+                {
+                    if (hadRow)
+                    {
+                        var model = new ItemRuneSlotModel { ItemId = Guid, SlotIndex = slotIndex };
+                        context.Entry(model).State = EntityState.Deleted;
+                        existingRuneSlotRows.Remove(slotIndex);
+                    }
+                }
+                else if (hadRow)
+                {
+                    var model = new ItemRuneSlotModel { ItemId = Guid, SlotIndex = slotIndex };
+                    EntityEntry<ItemRuneSlotModel> entity = context.Attach(model);
+                    model.RuneType = (byte)slot.Type;
+                    entity.Property(p => p.RuneType).IsModified = true;
+                    model.RuneItem2Id = slot.RuneItem2Id;
+                    entity.Property(p => p.RuneItem2Id).IsModified = true;
+                }
+                else
+                {
+                    context.Add(new ItemRuneSlotModel
+                    {
+                        ItemId      = Guid,
+                        SlotIndex   = slotIndex,
+                        RuneType    = (byte)slot.Type,
+                        RuneItem2Id = slot.RuneItem2Id
+                    });
+                    existingRuneSlotRows.Add(slotIndex);
+                }
+            }
+
+            dirtyRuneSlots.Clear();
         }
 
         /// <summary>

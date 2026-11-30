@@ -10,6 +10,8 @@ namespace NexusForever.Script.Template.Event
             sc.AddTransient<IScriptEventManager, ScriptEventManager>();
             sc.AddTransient<IScriptEventFactory, ScriptEventFactory>();
 
+            // register every event by reflection (a hand-kept list had drifted: IActionScriptEvent and IEntityWanderEvent were
+            // missing, which broke the Arboretum teleport and anything else creating those events)
             foreach (Type type in Assembly.GetExecutingAssembly().GetTypes())
             {
                 if (type.IsInterface || !type.IsAssignableTo(typeof(IScriptEvent)))

@@ -3,6 +3,7 @@ using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Database.World.Model;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Static.Entity;
 
 namespace NexusForever.Game.Entity
@@ -14,10 +15,11 @@ namespace NexusForever.Game.Entity
         {
             None   = 0x00,
             Create = 0x01,
-            Value  = 0x02
+            Value  = 0x02,
+            Data   = 0x04
         }
 
-        public Stat Stat { get; }
+        public Static.Entity.Stat Stat { get; }
         public StatType Type { get; }
 
         public float Value
@@ -32,7 +34,15 @@ namespace NexusForever.Game.Entity
 
         private float value;
 
-        public uint Data { get; set; }
+        public uint Data
+        {
+            get;
+            set
+            {
+                field = value;
+                saveMask |= StatSaveMask.Data;
+            }
+        }
 
         private StatSaveMask saveMask;
 
@@ -41,9 +51,10 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public StatValue(CharacterStatModel model)
         {
-            Stat  = (Stat)model.Stat;
+            Stat  = (Static.Entity.Stat)model.Stat;
             Type  = EntityManager.Instance.GetStatAttribute(Stat).Type;
             Value = model.Value;
+            Data  = model.Data;
         }
 
         /// <summary>
@@ -51,15 +62,25 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public StatValue(EntityStatModel model)
         {
-            Stat  = (Stat)model.Stat;
+            Stat  = (Static.Entity.Stat)model.Stat;
             Type  = EntityManager.Instance.GetStatAttribute(Stat).Type;
             Value = model.Value;
         }
 
         /// <summary>
+        /// Create a new <see cref="IStatValue"/> from an existing entity template.
+        /// </summary>
+        public StatValue(ICreatureInfoStat template)
+        {
+            Stat  = template.Stat;
+            Type  = EntityManager.Instance.GetStatAttribute(Stat).Type;
+            Value = template.Value;
+        }
+
+        /// <summary>
         /// Create a new <see cref="IStatValue"/> from supplied <see cref="Stat"/> and value.
         /// </summary>
-        public StatValue(Stat stat, uint value)
+        public StatValue(Static.Entity.Stat stat, uint value)
         {
             Stat     = stat;
             Type     = StatType.Integer;
@@ -70,10 +91,18 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Create a new <see cref="IStatValue"/> from supplied <see cref="Stat"/> and value.
         /// </summary>
-        public StatValue(Stat stat, float value)
+        public StatValue(Static.Entity.Stat stat, float value)
         {
             Stat     = stat;
             Type     = StatType.Float;
+            Value    = value;
+            saveMask = StatSaveMask.Create;
+        }
+
+        public StatValue(Static.Entity.Stat stat, uint value, uint data)
+        {
+            Stat     = stat;
+            Type     = StatType.Data;
             Value    = value;
             saveMask = StatSaveMask.Create;
         }
@@ -105,6 +134,12 @@ namespace NexusForever.Game.Entity
                 {
                     statModel.Value = Value;
                     statEntity.Property(p => p.Value).IsModified = true;
+                }
+
+                if ((saveMask & StatSaveMask.Data) != 0)
+                {
+                    statModel.Data = Data;
+                    statEntity.Property(p => p.Data).IsModified = true;
                 }
             }
 

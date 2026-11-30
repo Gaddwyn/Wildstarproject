@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Achievement;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
@@ -9,7 +10,9 @@ using NexusForever.Game.Customisation;
 using NexusForever.Game.Entity;
 using NexusForever.Game.Guild;
 using NexusForever.Game.Housing;
+using NexusForever.Game.Loot;
 using NexusForever.Game.Map;
+using NexusForever.Game.Marketplace;
 using NexusForever.Game.Matching;
 using NexusForever.Game.Prerequisite;
 using NexusForever.Game.PublicEvent;
@@ -36,6 +39,8 @@ namespace NexusForever.Game
             sc.AddSingletonLegacy<IShutdownManager, ShutdownManager>();
             sc.AddSingletonLegacy<IDamageCalculator, DamageCalculator>();
 
+            sc.AddTransient<IRapidTransportCostCalculator, RapidTransportCostCalculator>();
+
             sc.AddGameAchievement();
             sc.AddGameCharacter();
             sc.AddGameCinematic();
@@ -45,7 +50,9 @@ namespace NexusForever.Game
             sc.AddGameEvent();
             sc.AddGameGuild();
             sc.AddGameHousing();
+            sc.AddGameLoot();
             sc.AddGameMap();
+            sc.AddGameMarketplace();
             sc.AddGameMatching();
             sc.AddGamePrerequisite();
             sc.AddGameQuest();

@@ -1,4 +1,5 @@
 ﻿using NexusForever.Database.Character;
+using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Quest;
 using NexusForever.Game.Static.Quest;
 using NexusForever.Shared;
@@ -8,6 +9,26 @@ namespace NexusForever.Game.Abstract.Entity
     public interface IQuestManager : IDisposable, IDatabaseCharacter, IUpdate
     {
         void SendInitialPackets();
+
+        /// <summary>
+        /// Initialise a new <see cref="IQuestManager"/> from existing <see cref="CharacterModel"/> database model.
+        /// </summary>
+        void Initialise(IPlayer owner, CharacterModel model);
+
+        /// <summary>
+        /// Get an active <see cref="IQuest"/> from supplied quest id.
+        /// </summary>
+        IQuest GetActiveQuest<T>(T questId) where T : Enum;
+
+        /// <summary>
+        /// Get an active <see cref="IQuest"/> from supplied quest id.
+        /// </summary>
+        IQuest GetActiveQuest(ushort questId);
+
+        /// <summary>
+        /// Returns a collection of all active quests.
+        /// </summary>
+        IEnumerable<IQuest> GetActiveQuests();
 
         /// <summary>
         /// Return <see cref="QuestState"/> for supplied quest.
@@ -35,6 +56,16 @@ namespace NexusForever.Game.Abstract.Entity
         void QuestAdd(ushort questId, IItem item);
 
         /// <summary>
+        /// Add a quest from supplied quest id.
+        /// </summary>
+        void QuestAdd<T>(T questId) where T : Enum;
+
+        /// <summary>
+        /// Add a quest from supplied quest id.
+        /// </summary>
+        void QuestAdd(ushort questId);
+
+        /// <summary>
         /// Add a quest from supplied <see cref="IQuestInfo"/>, skipping any prerequisites checks.
         /// </summary>
         void QuestAdd(IQuestInfo info);
@@ -60,9 +91,30 @@ namespace NexusForever.Game.Abstract.Entity
         void QuestAchieveObjective(ushort questId, byte index);
 
         /// <summary>
+        /// Reset a single <see cref="IQuestObjective"/>'s progress back to zero for supplied active quest id.
+        /// </summary>
+        void QuestResetObjective(ushort questId, byte index);
+
+        /// <summary>
         /// Complete an achieved quest supplying an optional reward and whether the quest was completed from the communicator.
         /// </summary>
         void QuestComplete(ushort questId, ushort reward, bool communicator);
+
+        /// <summary>
+        /// Complete an achieved quest without requiring a nearby quest receiver or communicator message, for
+        /// content that is authored to finish on its own once achieved.
+        /// </summary>
+        void QuestCompleteAuto(ushort questId, ushort reward = 0);
+
+        /// <summary>
+        /// Complete an achieved <see cref="IQuest"/> from supplied quest id.
+        /// </summary>
+        void QuestComplete<T>(T questId) where T : Enum;
+
+        /// <summary>
+        /// Complete an achieved <see cref="IQuest"/> from supplied quest id.
+        /// </summary>
+        void QuestComplete(ushort questId);
 
         /// <summary>
         /// Ignore or acknowledge an inactive quest.
@@ -85,18 +137,39 @@ namespace NexusForever.Game.Abstract.Entity
         void QuestShareResult(ushort questId, bool result);
 
         /// <summary>
+        /// Record that supplied quest id was shared with this <see cref="IPlayer"/> by the <see cref="IPlayer"/> with supplied Guid, pending an accept/decline response.
+        /// </summary>
+        void QuestShareReceive(ushort questId, uint sharerGuid);
+
+        /// <summary>
+        /// Returns if the supplied active/achieved/completed quest can still be shared by this <see cref="IPlayer"/>.
+        /// </summary>
+        bool CanShareQuest(ushort questId);
+
+        /// <summary>
         /// Update any active quest <see cref="IQuestObjective"/>'s with supplied <see cref="QuestObjectiveType"/> and data with progress.
         /// </summary>
         void ObjectiveUpdate(QuestObjectiveType type, uint data, uint progress);
+
+        /// <summary>
+        /// Update any active quest <see cref="IQuestObjective"/>'s of the supplied <see cref="QuestObjectiveType"/> that are about the supplied target group with progress.
+        /// </summary>
+        void ObjectiveUpdateTargetGroup(QuestObjectiveType type, uint targetGroupId, uint progress);
+
+        /// <summary>
+        /// Tick the entry of the supplied index of any checklist objective of the supplied target group of the active quests (the activation of an entity of the group with that checklist index).
+        /// </summary>
+        void ObjectiveUpdateChecklist(uint targetGroupId, uint index);
+
+        /// <summary>
+        /// Update any active quest <see cref="IQuestObjective"/>'s of the supplied <see cref="QuestObjectiveType"/> whose reward pane target group is the supplied one with progress.
+        /// Returns whether the progress of an objective changed.
+        /// </summary>
+        bool ObjectiveUpdateRewardPane(QuestObjectiveType type, uint targetGroupId, uint progress);
 
         // <summary>
         /// Update any active quest <see cref="IQuestObjective"/>'s with supplied ID with progress.
         /// </summary>
         void ObjectiveUpdate(uint id, uint progress);
-
-        /// <summary>
-        /// Returns a collection of all active quests.
-        /// </summary>
-        IEnumerable<IQuest> GetActiveQuests();
     }
 }

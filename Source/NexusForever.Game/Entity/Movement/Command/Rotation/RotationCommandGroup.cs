@@ -3,6 +3,7 @@ using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Abstract.Entity.Movement.Command.Position;
 using NexusForever.Game.Abstract.Entity.Movement.Command.Rotation;
 using NexusForever.Game.Static.Entity.Movement.Command;
+using NexusForever.Game.Static.Entity.Movement.Spline;
 using NexusForever.Network.World.Entity;
 using NexusForever.Shared;
 
@@ -28,6 +29,8 @@ namespace NexusForever.Game.Entity.Movement.Command.Rotation
 
         private IMovementManager movementManager;
         private IPositionCommandGroup positionCommandGroup;
+
+        private Action callback;
 
         #region Dependency Injection
 
@@ -95,10 +98,21 @@ namespace NexusForever.Game.Entity.Movement.Command.Rotation
             if (command == null)
                 return;
 
+            IRotationCommand previousCommand = command;
+
             Vector3 rotation = GetRotation();
             command = null;
 
             SetRotation(rotation, false);
+
+            if (callback != null)
+            {
+                Action cb = callback;
+                callback = null;
+                cb.Invoke();
+            }
+
+            movementManager.Owner.OnEntityCommandFinalise(previousCommand);
         }
 
         /// <summary>
@@ -126,7 +140,7 @@ namespace NexusForever.Game.Entity.Movement.Command.Rotation
         /// <summary>
         /// Set rotation to the interpolated value between the supplied times and rotations.
         /// </summary>
-        public void SetRotationKeys(List<uint> times, List<Vector3> rotations)
+        public void SetRotationKeys(List<uint> times, List<Vector3> rotations, Action callback = null)
         {
             Finalise();
 
@@ -134,16 +148,25 @@ namespace NexusForever.Game.Entity.Movement.Command.Rotation
             command.Initialise(movementManager, times, rotations);
             this.command = command;
 
+            this.callback = callback;
+
             IsDirty = true;
         }
 
         /// <summary>
-        /// NYI
+        /// Set rotation to follow the rotation of the nodes of the supplied spline with <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void SetRotationSpline()
+        public void SetRotationSpline(ushort splineId, SplineMode mode, float speed)
         {
-            // TODO
-            throw new NotImplementedException();
+            Vector3 rotation = GetRotation();
+
+            Finalise();
+
+            var command = factory.Resolve<RotationSplineCommand>();
+            command.Initialise(splineId, mode, speed, rotation, positionCommandGroup);
+            this.command = command;
+
+            IsDirty = true;
         }
 
         /// <summary>

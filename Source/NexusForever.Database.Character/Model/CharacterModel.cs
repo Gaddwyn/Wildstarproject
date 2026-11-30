@@ -41,6 +41,7 @@ namespace NexusForever.Database.Character.Model
         public bool IsOnline { get; set; }
 
         public ResidenceModel Residence { get; set; }
+        public CharacterBindModel Bind { get; set; }
         public ICollection<CharacterAchievementModel> Achievement { get; set; } = new HashSet<CharacterAchievementModel>();
         public ICollection<CharacterActionSetAmpModel> ActionSetAmp { get; set; } = new HashSet<CharacterActionSetAmpModel>();
         public ICollection<CharacterActionSetShortcutModel> ActionSetShortcut { get; set; } = new HashSet<CharacterActionSetShortcutModel>();
@@ -54,14 +55,21 @@ namespace NexusForever.Database.Character.Model
         public ICollection<CharacterKeybindingModel> Keybinding { get; set; } = new HashSet<CharacterKeybindingModel>();
         public ICollection<CharacterMailModel> Mail { get; set; } = new HashSet<CharacterMailModel>();
         public ICollection<CharacterPathModel> Path { get; set; } = new HashSet<CharacterPathModel>();
+        public ICollection<CharacterPathMissionModel> PathMission { get; set; } = new HashSet<CharacterPathMissionModel>();
         public ICollection<CharacterPetCustomisationModel> PetCustomisation { get; set; } = new HashSet<CharacterPetCustomisationModel>();
         public ICollection<CharacterPetFlairModel> PetFlair { get; set; } = new HashSet<CharacterPetFlairModel>();
+        public ICollection<CharacterDiscoveryModel> Discovery { get; set; } = new HashSet<CharacterDiscoveryModel>();
+        public ICollection<CharacterRewardTrackModel> RewardTrack { get; set; } = new HashSet<CharacterRewardTrackModel>();
+        public ICollection<CharacterChallengeModel> Challenge { get; set; } = new HashSet<CharacterChallengeModel>();
         public ICollection<CharacterQuestModel> Quest { get; set; } = new HashSet<CharacterQuestModel>();
         public ICollection<CharacterReputation> Reputation { get; set; } = new HashSet<CharacterReputation>();
         public ICollection<CharacterSpellModel> Spell { get; set; } = new HashSet<CharacterSpellModel>();
         public ICollection<CharacterStatModel> Stat { get; set; } = new HashSet<CharacterStatModel>();
+        public ICollection<CharacterTaxiNodeModel> TaxiNode { get; set; } = new HashSet<CharacterTaxiNodeModel>();
         public ICollection<CharacterTitleModel> CharacterTitle { get; set; } = new HashSet<CharacterTitleModel>();
+        public ICollection<CharacterTradeskillModel> Tradeskill { get; set; } = new HashSet<CharacterTradeskillModel>();
         public ICollection<CharacterTradeskillMaterialModel> TradeskillMaterials { get; set; } = new HashSet<CharacterTradeskillMaterialModel>();
+        public ICollection<CharacterTradeskillSchematicModel> TradeskillSchematics { get; set; } = new HashSet<CharacterTradeskillSchematicModel>();
         public ICollection<CharacterZonemapHexgroupModel> ZonemapHexgroup { get; set; } = new HashSet<CharacterZonemapHexgroupModel>();
         public ICollection<ItemModel> Item { get; set; } = new HashSet<ItemModel>();
     }

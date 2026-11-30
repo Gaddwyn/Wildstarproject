@@ -80,6 +80,11 @@ namespace NexusForever.IO.Map
             return grids.TryGetValue(hash, out MapFileGrid grid) ? grid : null;
         }
 
+        /// <summary>
+        /// Diagnostic accessor for the raw <see cref="MapFileGrid"/> at the supplied position.
+        /// </summary>
+        public MapFileGrid GetGridForDiagnostics(Vector3 vector) => GetGrid(vector);
+
         public IEnumerator<MapFileGrid> GetEnumerator()
         {
             return grids.Values.GetEnumerator();

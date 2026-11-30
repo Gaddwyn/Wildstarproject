@@ -17,6 +17,9 @@
         DeadState                   = 12, // Player death state not correct
         ItemEquipped                = 13, // Item equipment requirement not met
         ItemOnCharacter             = 14, // Inventory requirement not met
+        /// <summary>
+        /// Checks for whether or not the Player is affected by this spell. Used in cases to check for if player has AMP.
+        /// </summary>
         UnderSpell                  = 15, // Spell requirements not met
         DistanceToWorldLocation     = 16, // Distance requirements not met
         // 17 is unused in PrerequisiteType.tbl
@@ -50,14 +53,14 @@
         // 45 is unused in PrerequisiteType.tbl
         Waypoint                    = 46, // Incorrect waypoint direction
         Unknown47                   = 47, // You cannot do that right now
-        Unknown48                   = 48, // You cannot do that right now
+        ReturnsZero48               = 48, // You cannot do that right now
         Schedule                    = 49, // That schedule is unavailable
         Unknown50                   = 50, // You cannot do that now
         ItemQuantity                = 51, // You do not have the correct number of items
         Path                        = 52, // You do not meet the player path requirement
         PathEpisode                 = 53, // You do not meet the player path episode requirement
         PlayerPathMission           = 54, // You do not meet the player path mission requirement
-        Unknown55                   = 55, // Requirements not met
+        UnitProperty                = 55, // Requirements not met
         Unknown56                   = 56, // Requirements not met
         // 57 is unused in PrerequisiteType.tbl
         // 58 is unused in PrerequisiteType.tbl
@@ -65,7 +68,7 @@
         Spell60                     = 60, // Spell requirements not met
         PathMissionCount            = 61, // Path mission count is incorrect 
         ScanCreature                = 62, // Unable to scan this creature - Probably HasScannedCreature
-        Unknown63                   = 63, // Requirements not met
+        UnitIsPlayersUnit           = 63, // Requirements not met
         Unknown64                   = 64, // Requirements not met
         Deprecated65                = 65, // Marked as DEPRECATED
         Deprecated66                = 66, // Marked as DEPRECATED
@@ -73,42 +76,42 @@
         QuestObjective              = 68, // Quest objective requirement not met
         ChallengeRequirement        = 69, // Challenge requirement not met
         ChallengeTier               = 70, // Challenge tier requirement not met
-        Unknown71                   = 71, // Requirements not met
+        UnitVitalPercentage         = 71, // Requirements not met
         // 72 is unused in PrerequisiteType.tbl
         Vital                       = 73, // Requirements not met - Part of Vital
         ChallengeLocked             = 74, // The specified challenge is locked
         // 75 is unused in PrerequisiteType.tbl
-        Unknown76                   = 76, // Requirements not met
-        Unknown77                   = 77, // Requirements not met
+        ReturnsZero76               = 76, // Requirements not met
+        UnitAffectedByCC            = 77, // Requirements not met
         MovementMode                = 78, // Invalid movement mode
         UnderForcedMovement         = 79, // Not under forced movement
         HealthRequirement           = 80, // You do not meet the health requirements
         WrongSpellMechanic          = 81, // Wrong spell mechanic
-        Unknown82                   = 82, // Requirements not met
+        UnitType                    = 82, // Requirements not met
         Vehicle                     = 83, // Vehicle conditions not met
         Mount                       = 84, // Mount conditions not met
         Taxi                        = 85, // Taxi conditions not met
         Jump                        = 86, // Jump requirement not met
         Moving                      = 87, // Moving requirement not met
         Pet                         = 88, // Pet requirements not met
-        Unknown89                   = 89, // Requirements not met
+        UnitsAreInSameCluster       = 89, // Requirements not met
         Unknown90                   = 90, // Requirements not met
         PathLevel                   = 91, // Incorrect path level
         SpellCondition92            = 92, // Spell conditions not met
         SpellCondition93            = 93, // Spell conditions not met
         QuestObjective6             = 94, // Quest objective requirements not met
         Distance                    = 95, // Distance requirements not met
-        Unknown96                   = 96, // Requirements not met
-        Unknown97                   = 97, // Requirements not met
-        Unknown98                   = 98, // Requirements not met
-        Unknown99                   = 99, // Requirements not met
-        Unknown100                  = 100, // Requirements not met
-        Unknown101                  = 101, // Requirements not met
+        ReturnsZero96               = 96, // Requirements not met
+        ReturnsZero97               = 97, // Requirements not met
+        ReturnsZero98               = 98, // Requirements not met
+        ReturnsZero99               = 99, // Requirements not met
+        ReturnsZero100              = 100, // Requirements not met
+        ReturnsZero101              = 101, // Requirements not met
         SpellEffect102              = 102, // Spell effect requirements not met
         SpellEffect103              = 103, // Spell effect requirements not met
         SpellEffect104              = 104, // Spell effect requirements not met
         SpellEffect105              = 105, // Spell effect requirements not met
-        Unknown106                  = 106, // Requirements not met
+        UnitIsForegroundGroupMember = 106, // Requirements not met
         QuestObjective7             = 107, // Quest object requirement not met
         /// <summary>
         /// Checks to see if a PositionalRequirement Entry is met.
@@ -147,7 +150,7 @@
         ItemMicrochip               = 139, // Item microchip requirement not met
         Item140                     = 140, // Item requirement not met
         IsOutOfBounds               = 141, // You are out of bounds
-        Unknown142                  = 142, // Spell requirement not met
+        ReturnsZero142              = 142, // Spell requirement not met
         Difficulty                  = 143, // Difficulty requirement not met
         Unknown144                  = 144, // Exist in PrerequisiteType.tbl but does not have a description
         ItemIsSelfCraftedWeapon     = 145, // Self-crafted weapon requirement not met
@@ -164,7 +167,7 @@
         // 156 is unused in PrerequisiteType.tbl
         // 157 is unused in PrerequisiteType.tbl
         // 158 is unused in PrerequisiteType.tbl
-        Unknown159                  = 159, // Requirements not met
+        FacingBetweenUnits          = 159, // Requirements not met
         Challenge160                = 160, // Challenge requirement not met
         // 161 is unused in PrerequisiteType.tbl
         PublicEventObjective2       = 162, // Public event objective requirement not met
@@ -175,30 +178,30 @@
         LiveEvent167                = 167, // Live event requirement not met
         LiveEventCount              = 168, // Live event count requirement not correct
         LiveEvent169                = 169, // Live event requirement not met
-        Unknown170                  = 170, // Requirements not met
-        Unknown171                  = 171, // Requirements not met
-        Unknown172                  = 172, // Requirements not met
+        ActiveClientSideInteraction = 170, // Requirements not met
+        UnitIsScavengerHuntClue     = 171, // Requirements not met
+        UnitHitRadius               = 172, // Requirements not met
         ItemTradeSkill              = 173, // Item tradeskill requirement not met
         Item6                       = 174, // Item requirement not met
         TradeSkill                  = 175, // Tradeskill requirement not met
         ChallengeObject             = 176, // Challenge object requirement not met
         TrueLevel                   = 177, // True level requirement not met
         Item7                       = 178, // Item of type Equipped?
-        Unknown179                  = 179, // Requirements not met
+        CreatureDifficulty          = 179, // Requirements not met
         Unknown180                  = 180, // Requirements not met
         // 181 is unused in PrerequisiteType.tbl
         HouseOwnership              = 182, // Housing ownership requirement not met
         Guild                       = 183, // Guild requirement not met
         Guild2                      = 184, // Guild requirement not met
         GuildPerk                   = 185, // Guild perk requirement not met
-        Unknown186                  = 186, // Requirements not met
+        NeighbourIsOwnerOfWorldSocket = 186, // Requirements not met
         WarplotPlugUpgrade          = 187, // Warplot plug upgrade tier requirement not met
         WarplotPermission           = 188, // Warplot permission requirement not met
-        Unknown189                  = 189, // Exist in PrerequisiteType.tbl but does not have a description
+        ReturnsZero189              = 189, // Exist in PrerequisiteType.tbl but does not have a description
         PetFlair                    = 190, // Pet flair requirement not met
         Spell191                    = 191, // Spell requirement not met
-        Unknown192                  = 192, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown193                  = 193, // Requirement not met
+        ReturnsZero192              = 192, // Exist in PrerequisiteType.tbl but does not have a description
+        ReturnsZero193              = 193, // Requirement not met
         MountUsage                  = 194, // Ground mounts cannot be used in this area
         HoverboardUsage             = 195, // Hoverboard mounts cannot be used in this area
         Racial                      = 196, // Racial requirement not met
@@ -225,10 +228,10 @@
         PvpFlag                     = 217, // Target is not flagged for PvP.
         Datacube                    = 218, // Datacube requirement not met
         Volume                      = 219, // Volume requirement not met
-        Unknown220                  = 220, // Exist in PrerequisiteType.tbl but does not have a description
-        Spell221                    = 221, // Spell requirement not met, Could be SpellBase
-        Unknown222                  = 222, // Requirements not met
-        Unknown223                  = 223, // Requirements not met
+        PlayerPathMissionObjectiveIsCompleted = 220, // Exist in PrerequisiteType.tbl but does not have a description
+        ActionSetSpell              = 221, // Spell requirement not met
+        ReturnsZero222              = 222, // Requirements not met
+        UnitIsCompletedAchievementObjective = 223, // Requirements not met
         LevelGrantAbilityTierPoints = 224, // Level does not grant any ability tier points
         LevelGrantAmpPoints         = 225, // Level does not grant any AMP points
         Entitlement                 = 226, // Entitlement requirement not met
@@ -249,11 +252,11 @@
         Unknown241                  = 241, // Exist in PrerequisiteType.tbl but does not have a description
         LiveEvent242                = 242, // Live event not complete
         Faction243                  = 243, // Faction requirement not met
-        Unknown244                  = 244, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown245                  = 245, // Exist in PrerequisiteType.tbl but does not have a description
+        BindPointIsSet              = 244, // Exist in PrerequisiteType.tbl but does not have a description
+        DyeColorRampIsUnlocked      = 245, // Exist in PrerequisiteType.tbl but does not have a description
         Inventory                   = 246, // Inventory requirement not met - AccountItemClaimed?
         // 247 is unused in PrerequisiteType.tbl
-        Unknown248                  = 248, // Exist in PrerequisiteType.tbl but does not have a description
+        PublicEventDepotObjectiveItemCount = 248, // Exist in PrerequisiteType.tbl but does not have a description
         // 249 is unused in PrerequisiteType.tbl
         BaseFaction                 = 250, // Base faction requirement not met
         Personal2V2ArenaRating251   = 251, // Personal arena 2v2 rating requirement not met
@@ -264,42 +267,42 @@
         WarplotRating256            = 256, // Warplot rating requirement not met
         // 257 is unused in PrerequisiteType.tbl
         // 258 is unused in PrerequisiteType.tbl
-        Unknown259                  = 259, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown260                  = 260, // Requirements not met
+        ReturnsZero259              = 259, // Exist in PrerequisiteType.tbl but does not have a description
+        HousingSomething            = 260, // Requirements not met
         Personal2V2ArenaRating261   = 261, // Personal arena 2v2 rating requirement not met
         Personal3V3ArenaRating262   = 262, // Personal arena 3v3 rating requirement not met
         Personal5V5ArenaRating263   = 263, // Personal arena 5v5 rating requirement not met
         Battlegrounds264            = 264, // Battlegrounds requirement not met
         Warplots265                 = 265, // Warplots requirement not met
-        Unknown266                  = 266, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown267                  = 267, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown268                  = 268, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown269                  = 269, // Exist in PrerequisiteType.tbl but does not have a description
+        UnitIsAPet                  = 266, // Exist in PrerequisiteType.tbl but does not have a description
+        ForegroundGroupIsRaid       = 267, // Exist in PrerequisiteType.tbl but does not have a description
+        GameMode                    = 268, // Exist in PrerequisiteType.tbl but does not have a description
+        RapidTransport              = 269, // Exist in PrerequisiteType.tbl but does not have a description
         LoyaltyRewards              = 270, // Loyalty requirement not met
-        Unknown271                  = 271, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown272                  = 272, // Exist in PrerequisiteType.tbl but does not have a description
+        ReturnsZero271              = 271, // Exist in PrerequisiteType.tbl but does not have a description
+        ReturnsZero272              = 272, // Exist in PrerequisiteType.tbl but does not have a description
         EntitlementCount            = 273, // Entitlement count requirement not met
         // 274 is unused in PrerequisiteType.tbl
-        Unknown275                  = 275, // Exist in PrerequisiteType.tbl but does not have a description
+        CostumeUnlocked             = 275, // Exist in PrerequisiteType.tbl but does not have a description
         OutOfBounds                 = 276, // You're out of bounds
-        Unknown277                  = 277, // You cannot do that right now
-        Unknown278                  = 278, // Requirements not met
+        ReturnsZero277              = 277, // You cannot do that right now
+        ReturnsZero278              = 278, // Requirements not met
         Spell279                    = 279, // Spell requirement not met
         Spell280                    = 280, // Spell requirement not met
         Falling                     = 281, // Falling requirement not met
         // 282 is unused in PrerequisiteType.tbl
-        Unknown283                  = 283, // Marked as N/A
+        ReturnsZero283              = 283, // Marked as N/A
         // 284 is unused in PrerequisiteType.tbl
-        Unknown285                  = 285, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown286                  = 286, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown287                  = 287, // Exist in PrerequisiteType.tbl but does not have a description
+        ReturnsZero285              = 285, // Exist in PrerequisiteType.tbl but does not have a description
+        LoginDaysTotal              = 286, // Exist in PrerequisiteType.tbl but does not have a description
+        UnknownDaysTotal            = 287, // Exist in PrerequisiteType.tbl but does not have a description
         PurchasedTitle              = 288, // Character title requirement not met
-        Unknown289                  = 289, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown290                  = 290, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown291                  = 291, // Exist in PrerequisiteType.tbl but does not have a description
+        RealmIsPtr                  = 289, // Exist in PrerequisiteType.tbl but does not have a description
+        CurrentPrimeLevel           = 290, // Exist in PrerequisiteType.tbl but does not have a description
+        MaxPrimeLevel               = 291, // Exist in PrerequisiteType.tbl but does not have a description
         Unknown292                  = 292, // Exist in PrerequisiteType.tbl but does not have a description - Primal Matrix ?
-        Unknown293                  = 293, // Exist in PrerequisiteType.tbl but does not have a description
-        Unknown294                  = 294, // Exist in PrerequisiteType.tbl but does not have a description
+        AccountInventoryFundAmount  = 293, // Exist in PrerequisiteType.tbl but does not have a description
+        ReturnsZero294              = 294, // Exist in PrerequisiteType.tbl but does not have a description
         Unknown295                  = 295  // Requirements not met           
     }
 }

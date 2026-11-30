@@ -9,4 +9,19 @@
     <ProjectReference Include="..\NexusForever.Game.Static\NexusForever.Game.Static.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- large data-only migrations load their SQL from here at runtime instead of embedding it as C#
+         string literals - the loot import alone is ~15MB, well past the compiler's combined string-literal
+         limit (CS8103) -->
+    <EmbeddedResource Include="Migrations\Resources\*.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- design-time only, required to run `dotnet ef migrations add` against this project -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
 </Project>

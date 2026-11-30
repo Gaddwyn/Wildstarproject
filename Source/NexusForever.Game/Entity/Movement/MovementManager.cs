@@ -14,13 +14,17 @@ using NexusForever.Game.Abstract.Entity.Movement.Command.Time;
 using NexusForever.Game.Abstract.Entity.Movement.Command.Velocity;
 using NexusForever.Game.Abstract.Entity.Movement.Generator;
 using NexusForever.Game.Entity.Movement.Generator;
+using NexusForever.Game.Static.Combat.CrowdControl;
+using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Entity.Movement.Command.Mode;
 using NexusForever.Game.Static.Entity.Movement.Command.State;
 using NexusForever.Game.Static.Entity.Movement.Spline;
+using NexusForever.Game.Static.Spell.Proc;
 using NexusForever.Network.Session;
 using NexusForever.Network.World.Entity;
 using NexusForever.Network.World.Entity.Command;
 using NexusForever.Network.World.Message.Model;
+using NexusForever.Shared;
 
 namespace NexusForever.Game.Entity.Movement
 {
@@ -69,10 +73,16 @@ namespace NexusForever.Game.Entity.Movement
 
         private bool serverControl = true;
 
+        private static readonly NLog.ILogger log = NLog.LogManager.GetCurrentClassLogger();
+
+        // the places where this entity stood on the ground, for the entities that are controlled by the client
+        private GroundTrail groundTrail;
+
         #region Dependency Injection
 
         private readonly ITimeCommandGroup timeCommandGroup;
         private readonly IPlatformCommandGroup platformCommandGroup;
+
         private readonly IPositionCommandGroup positionCommandGroup;
         private readonly IVelocityCommandGroup velocityCommandGroup;
         private readonly IMoveCommandGroup moveCommandGroup;
@@ -120,7 +130,7 @@ namespace NexusForever.Game.Entity.Movement
             timeCommandGroup.Initialise();
             platformCommandGroup.Initialise();
             positionCommandGroup.Initialise(this);
-            velocityCommandGroup.Initialise();
+            velocityCommandGroup.Initialise(this);
             moveCommandGroup.Initialise(this);
             rotationCommandGroup.Initialise(this, positionCommandGroup);
             scaleCommandGroup.Initialise(this);
@@ -136,26 +146,15 @@ namespace NexusForever.Game.Entity.Movement
             if (Owner.Map == null)
                 return;
 
-            void UpdateEntityCommandGroup(IEntityCommandGroup commandGroup)
-            {
-                commandGroup.Update(lastTick);
-
-                if (commandGroup.IsDirty)
-                {
-                    commandGroup.IsDirty = false;
-                    IsDirty = true;
-                }
-            }
-
-            UpdateEntityCommandGroup(timeCommandGroup);
-            UpdateEntityCommandGroup(platformCommandGroup);
-            UpdateEntityCommandGroup(positionCommandGroup);
-            UpdateEntityCommandGroup(velocityCommandGroup);
-            UpdateEntityCommandGroup(moveCommandGroup);
-            UpdateEntityCommandGroup(rotationCommandGroup);
-            UpdateEntityCommandGroup(scaleCommandGroup);
-            UpdateEntityCommandGroup(stateCommandGroup);
-            UpdateEntityCommandGroup(modeCommandGroup);
+            timeCommandGroup.Update(lastTick);
+            platformCommandGroup.Update(lastTick);
+            positionCommandGroup.Update(lastTick);
+            velocityCommandGroup.Update(lastTick);
+            moveCommandGroup.Update(lastTick);
+            rotationCommandGroup.Update(lastTick);
+            scaleCommandGroup.Update(lastTick);
+            stateCommandGroup.Update(lastTick);
+            modeCommandGroup.Update(lastTick);
 
             BroadcastNetworkEntityCommands();
         }
@@ -235,6 +234,25 @@ namespace NexusForever.Game.Entity.Movement
         /// </summary>
         public void BroadcastNetworkEntityCommands()
         {
+            void EntityCommandGroupRequiresBroadcast(IEntityCommandGroup commandGroup)
+            {
+                if (commandGroup.IsDirty)
+                {
+                    commandGroup.IsDirty = false;
+                    IsDirty = true;
+                }
+            }
+
+            EntityCommandGroupRequiresBroadcast(timeCommandGroup);
+            EntityCommandGroupRequiresBroadcast(platformCommandGroup);
+            EntityCommandGroupRequiresBroadcast(positionCommandGroup);
+            EntityCommandGroupRequiresBroadcast(velocityCommandGroup);
+            EntityCommandGroupRequiresBroadcast(moveCommandGroup);
+            EntityCommandGroupRequiresBroadcast(rotationCommandGroup);
+            EntityCommandGroupRequiresBroadcast(scaleCommandGroup);
+            EntityCommandGroupRequiresBroadcast(stateCommandGroup);
+            EntityCommandGroupRequiresBroadcast(modeCommandGroup);
+
             if (!IsDirty)
                 return;
 
@@ -253,6 +271,10 @@ namespace NexusForever.Game.Entity.Movement
             if (ServerControl)
                 return;
 
+            // Stun is the only CC state confirmed live to need this - a stunned player was still able to move.
+            // Only position-changing commands are skipped; rotation/state/mode etc. still apply normally.
+            bool isStunned = Owner is IUnitEntity unitEntity && unitEntity.HasCCState(CCState.Stun);
+
             foreach (INetworkEntityCommand command in commands)
             {
                 switch (command.Model)
@@ -262,14 +284,31 @@ namespace NexusForever.Game.Entity.Movement
                         break;
                     case SetPositionCommand setPosition:
                     {
+                        if (isStunned)
+                            break;
+
                         commandValidator.ValidatePosition();
                         SetPosition(setPosition.Position, setPosition.Blend);
+
+                        // where the entity is on the ground, a creature that chases it ends on the same ground
+                        if ((GetState() & (StateFlags.Jump | StateFlags.DoubleJump | StateFlags.Fall)) == 0)
+                        {
+                            groundTrail ??= new GroundTrail();
+                            groundTrail.Add(setPosition.Position);
+                        }
+
                         break;
                     }
                     case SetVelocityCommand setVelocity:
+                        if (isStunned)
+                            break;
+
                         SetVelocity(setVelocity.Velocity, setVelocity.Blend);
                         break;
                     case SetMoveCommand setMove:
+                        if (isStunned)
+                            break;
+
                         SetMove(setMove.Move, setMove.Blend);
                         break;
                     case SetRotationCommand setRotation:
@@ -373,10 +412,23 @@ namespace NexusForever.Game.Entity.Movement
         /// </summary>
         public void SetPositionKeys(List<uint> times, List<Vector3> positions)
         {
-            if (!ServerControl)
-                return;
+            positionCommandGroup.SetPositionKeys(times, positions, KeyReturnControlCallback());
+            KeyRemoveControl();
+        }
 
-            positionCommandGroup.SetPositionKeys(times, positions);
+        private Action KeyReturnControlCallback()
+        {
+            Action callback = null;
+            if (!ServerControl && Owner is IPlayer player)
+                callback = () => player.SetControl(player);
+
+            return callback;
+        }
+
+        private void KeyRemoveControl()
+        {
+            if (!ServerControl && Owner is IPlayer player)
+                player.SetControl(null);
         }
 
         /// <summary>
@@ -385,6 +437,10 @@ namespace NexusForever.Game.Entity.Movement
         public void SetPositionPath(List<Vector3> nodes, SplineType type, SplineMode mode, float speed)
         {
             if (!ServerControl)
+                return;
+
+            // ensure first and last nodes aren't the same
+            if (nodes[0] == nodes[^1])
                 return;
 
             positionCommandGroup.SetPositionPath(nodes, type, mode, speed);
@@ -410,12 +466,39 @@ namespace NexusForever.Game.Entity.Movement
         }
 
         /// <summary>
-        /// NYI
+        /// Launch a new projectile with the supplied flight time, gravity and position.
         /// </summary>
-        public void SetPositionProjectile()
+        public void SetPositionProjectile(uint flightTime, float gravity, Vector3 position)
         {
-            throw new NotImplementedException();
+            if (!ServerControl)
+                return;
+
+            SetModeDefault();
+            SetStateDefault();
+            SetVelocityDefaults();
+            //SetMove(Vector3.Zero, false);
+
+            positionCommandGroup.SetPositionProjectile(flightTime, gravity, position);
         }
+
+        public bool HasVelocity
+        {
+            get => hasVelocity;
+            set
+            {
+                if (hasVelocity != value && Owner is IUnitEntity unit)
+                {
+                    if (value == true)
+                        unit.ProcManager.TriggerProc(ProcType.BeginMoving);
+                    else
+                        unit.ProcManager.TriggerProc(ProcType.StopsMoving);
+                }
+
+                hasVelocity = value;
+            }
+        }
+
+        private bool hasVelocity;
 
         /// <summary>
         /// Return the current velocity.
@@ -431,14 +514,18 @@ namespace NexusForever.Game.Entity.Movement
         public void SetVelocity(Vector3 velocity, bool blend)
         {
             velocityCommandGroup.SetVelocity(velocity, blend);
+            HasVelocity = velocity.Length() > 0;
         }
 
         /// <summary>
         /// Set velocity with the supplied <see cref="Vector3"/> key and time values.
         /// </summary>
-        public void SetVelocityKeys()
+        public void SetVelocityKeys(List<uint> times, List<Vector3> velocities)
         {
-            throw new NotImplementedException();
+            if (!ServerControl)
+                return;
+
+            velocityCommandGroup.SetVelocityKeys(times, velocities);
         }
 
         /// <summary>
@@ -514,18 +601,19 @@ namespace NexusForever.Game.Entity.Movement
         /// </summary>
         public void SetRotationKeys(List<uint> times, List<Vector3> rotations)
         {
-            if (!ServerControl)
-                return;
-
-            rotationCommandGroup.SetRotationKeys(times, rotations);
+            rotationCommandGroup.SetRotationKeys(times, rotations, KeyReturnControlCallback());
+            KeyRemoveControl();
         }
 
         /// <summary>
-        /// NYI
+        /// Set rotation to follow the rotation of the nodes of the supplied spline with <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void SetRotationSpline()
+        public void SetRotationSpline(ushort splineId, SplineMode mode, float speed)
         {
-            throw new NotImplementedException();
+            if (!ServerControl)
+                return;
+
+            rotationCommandGroup.SetRotationSpline(splineId, mode, speed);
         }
 
         /// <summary>
@@ -694,6 +782,63 @@ namespace NexusForever.Game.Entity.Movement
         }
 
         /// <summary>
+        /// Return the height of the ground where this entity, controlled by the client, stood a short while ago within the supplied horizontal distance of the supplied point.
+        /// </summary>
+        public bool TryGetGroundHeight(float x, float z, float radius, out float height)
+        {
+            if (groundTrail != null)
+                return groundTrail.TryGetHeight(x, z, radius, out height);
+
+            height = 0f;
+            return false;
+        }
+
+        /// <summary>
+        /// Launch a new chase spline, chasing the supplied <see cref="IWorldEntity"/> at distance.
+        /// </summary>
+        public void Chase(IWorldEntity entity, float distance)
+        {
+            if (!ServerControl)
+                return;
+
+            SetState(StateFlags.Move);
+            SetMoveDefaults(false);
+            SetRotationFaceUnit(entity.Guid);
+
+            Vector3 start       = positionCommandGroup.GetPosition();
+            Vector3 destination = entity.Position.GetPoint2D(GetRotation().X, distance);
+
+            // the destination is not at the height of the target: it jumps, falls and is knocked up, and a creature that follows it into the air stays there
+            bool targetOnTerrain = ChaseGround.OnTerrain(Owner.Map, entity.Position);
+            float? ground = entity.MovementManager.TryGetGroundHeight(destination.X, destination.Z, ChaseGround.GroundSampleRadius, out float groundHeight) ? groundHeight : null;
+            destination.Y = ChaseGround.Height(Owner.Map, start, destination, entity.Position.Y, IsInAir(entity), targetOnTerrain, ground);
+
+            // a straight line between the two ends hangs over a slope that is not straight (found with the user: a monster flew over a slope while it chased): the path goes along
+            // the terrain every 2 units where the map has some, and rises or falls evenly to the destination where it has not
+            var generator = new DirectMovementGenerator
+            {
+                Begin                = start,
+                Final                = destination,
+                Map                  = Owner.Map,
+                StopAtLedge          = true,
+                DestinationOnTerrain = targetOnTerrain
+            };
+
+            List<Vector3> nodes = generator.CalculatePath();
+
+            // heights of the chase, to find where a creature that stays in the air gets them from (see ChaseGround)
+            log.Trace($"Chase by {Owner.Guid} (creature {(Owner as IWorldEntity)?.CreatureId}) of {entity.Guid}: start {start}, target {entity.Position} (on terrain {targetOnTerrain}, in air {IsInAir(entity)}), destination {destination}, " +
+                $"terrain at the destination {Owner.Map?.GetTerrainHeight(destination.X, destination.Z)}, ground sample {ground}, {nodes.Count} nodes, last {(nodes.Count > 0 ? nodes[^1].ToString() : "none")}.");
+
+            // already at the edge of a ledge over the target: it stays there
+            if (!IsPath(nodes))
+                return;
+
+            float speed = Owner.GetPropertyValue(Property.MoveSpeedMultiplier) * 8f;
+            LaunchSpline(nodes, SplineType.Linear, SplineMode.OneShot, speed);
+        }
+
+        /// <summary>
         /// Launch a new spline with the supplied nodes, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
         public void LaunchSpline(List<Vector3> nodes, SplineType type, SplineMode mode, float speed)
@@ -706,6 +851,33 @@ namespace NexusForever.Game.Entity.Movement
             SetRotationDefaults();
 
             SetPositionPath(nodes, type, mode, speed);
+        }
+
+        /// <summary>
+        /// Launch a new linear spline from where the entity is to the supplied destination, along the terrain of the map every 2 units (the height goes evenly from the start to the
+        /// destination where the map has no terrain) instead of in a straight line over whatever is between them.
+        /// </summary>
+        public void LaunchPathTo(Vector3 destination, float speed)
+        {
+            if (!ServerControl)
+                return;
+
+            var generator = new DirectMovementGenerator
+            {
+                Begin = positionCommandGroup.GetPosition(),
+                Final = destination,
+                Map   = Owner.Map
+            };
+
+            LaunchSpline(generator.CalculatePath(), SplineType.Linear, SplineMode.OneShot, speed);
+        }
+
+        /// <summary>
+        /// Return whether the supplied nodes make a path that can be launched: a spline needs two nodes that are not on the same point.
+        /// </summary>
+        private static bool IsPath(List<Vector3> nodes)
+        {
+            return nodes.Count >= 2 && Vector3.Distance(nodes[0], nodes[^1]) > 0.01f;
         }
 
         /// <summary>
@@ -722,10 +894,10 @@ namespace NexusForever.Game.Entity.Movement
             SetState(StateFlags.Move);
             SetMoveDefaults(false);
 
-            // TODO: implement spline rotation
-            /*if (rotation)
-                SetRotationSpline();
-            else*/
+            // the rotation of the nodes of the spline, or the direction of movement
+            if (rotation)
+                SetRotationSpline(splineId, mode, speed);
+            else
                 SetRotationDefaults();
 
             SetPositionSpline(splineId, mode, speed);
@@ -744,6 +916,14 @@ namespace NexusForever.Game.Entity.Movement
         }
 
         /// <summary>
+        /// Return whether the supplied <see cref="IWorldEntity"/> is jumping, double jumping or falling.
+        /// </summary>
+        private static bool IsInAir(IWorldEntity entity)
+        {
+            return (entity.MovementManager.GetState() & (StateFlags.Jump | StateFlags.DoubleJump | StateFlags.Fall)) != 0;
+        }
+
+        /// <summary>
         /// Launch a new follow spline, following the supplied <see cref="IWorldEntity"/> at distance.
         /// </summary>
         public void Follow(IWorldEntity entity, float distance)
@@ -759,10 +939,15 @@ namespace NexusForever.Game.Entity.Movement
             float angle = -entity.Rotation.X;
             angle += MathF.PI / 2;
 
+            Vector3 begin = positionCommandGroup.GetPosition();
+            Vector3 final = entity.Position.GetPoint2D(angle, distance);
+            float? ground = entity.MovementManager.TryGetGroundHeight(final.X, final.Z, ChaseGround.GroundSampleRadius, out float groundHeight) ? groundHeight : null;
+            final.Y = ChaseGround.Height(entity.Map, begin, final, entity.Position.Y, IsInAir(entity), false, ground);
+
             var generator = new DirectMovementGenerator
             {
-                Begin = positionCommandGroup.GetPosition(),
-                Final = entity.Position.GetPoint2D(angle, distance),
+                Begin = begin,
+                Final = final,
                 Map   = entity.Map
             };
 
@@ -770,5 +955,6 @@ namespace NexusForever.Game.Entity.Movement
             List<Vector3> nodes = generator.CalculatePath();
             SetPositionPath(nodes, SplineType.Linear, SplineMode.OneShot, 8f);
         }
+
     }
 }

@@ -71,6 +71,14 @@ namespace NexusForever.Game.PublicEvent
         }
 
         /// <summary>
+        /// Return the <see cref="IPlayer"/> for this <see cref="IPublicEventTeamMember"/>, or null if they've since disconnected.
+        /// </summary>
+        public IPlayer GetPlayer()
+        {
+            return playerManager.GetPlayer(CharacterId);
+        }
+
+        /// <summary>
         /// Send <see cref="IWritable"/> to <see cref="IPublicEventTeamMember"/>.
         /// </summary>
         public void Send(IWritable message)

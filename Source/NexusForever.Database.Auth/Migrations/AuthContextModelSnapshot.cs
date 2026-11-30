@@ -17,7 +17,7 @@ namespace NexusForever.Database.Auth.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.4")
+                .HasAnnotation("ProductVersion", "10.0.10")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -246,6 +246,12 @@ namespace NexusForever.Database.Auth.Migrations
                         .HasColumnName("id");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<uint>("Id"));
+
+                    b.Property<byte>("ClientLanguage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("clientLanguage");
 
                     b.Property<DateTime>("CreateTime")
                         .ValueGeneratedOnAdd()
@@ -526,6 +532,11 @@ namespace NexusForever.Database.Auth.Migrations
                         {
                             Id = 36u,
                             Name = "Category: Entitlement"
+                        },
+                        new
+                        {
+                            Id = 38u,
+                            Name = "Command: EntitySummon"
                         },
                         new
                         {

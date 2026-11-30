@@ -7,7 +7,8 @@ namespace NexusForever.WorldServer.Command.Convert
     {
         public object Convert(ICommandContext context, ParameterQueue queue)
         {
-            return float.Parse(queue.Dequeue());
+            // the decimal separator is a point whatever the culture of the server (a comma is taken too: a French keyboard types it)
+            return float.Parse(queue.Dequeue().Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }

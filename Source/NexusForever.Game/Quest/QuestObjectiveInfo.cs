@@ -40,7 +40,7 @@ namespace NexusForever.Game.Quest
         /// </summary>
         public bool IsOptional()
         {
-            return ((QuestObjectiveFlags)Entry.Flags & QuestObjectiveFlags.Optional) != 0;
+            return ((QuestObjectiveFlags)Entry.Flags & (QuestObjectiveFlags.Optional | QuestObjectiveFlags.Optional2)) != 0;
         }
 
         public bool HasUnknown0200()

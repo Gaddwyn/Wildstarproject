@@ -62,12 +62,11 @@ namespace NexusForever.Server.GroupServer.Character
             CharacterModel characterModel = await _characterRepository.GetCharacterAsync(identity.Id, identity.RealmId);
             if (characterModel == null)
             {
-                API.Model.Character.Character apiCharacter = await _characterApiClient.GetCharacterAsync(identity.ToAPIdentity());
+                API.Model.Character.Character apiCharacter = await _characterApiClient.GetCharacterAsync(identity.ToAPIIdentity());
                 if (apiCharacter == null)
                     return null;
 
-                characterModel = apiCharacter.ToDatabaseCharacter();
-                _characterRepository.AddCharacter(characterModel);
+                characterModel = await _characterRepository.AddCharacterAsync(apiCharacter.ToDatabaseCharacter());
             }
 
             return InitialiseCharacter(characterModel);
@@ -88,12 +87,11 @@ namespace NexusForever.Server.GroupServer.Character
             CharacterModel characterModel = await _characterRepository.GetCharacterAsync(identity.Name, identity.RealmName);
             if (characterModel == null)
             {
-                API.Model.Character.Character apiCharacter = await _characterApiClient.GetCharacterAsync(identity.ToAPIdentityName());
+                API.Model.Character.Character apiCharacter = await _characterApiClient.GetCharacterAsync(identity.ToAPIIdentityName());
                 if (apiCharacter == null)
                     return null;
 
-                characterModel = apiCharacter.ToDatabaseCharacter();
-                _characterRepository.AddCharacter(characterModel);
+                characterModel = await _characterRepository.AddCharacterAsync(apiCharacter.ToDatabaseCharacter());
             }
 
             return InitialiseCharacter(characterModel);
@@ -101,10 +99,31 @@ namespace NexusForever.Server.GroupServer.Character
 
         private Character InitialiseCharacter(CharacterModel model)
         {
+            var identity = new Identity
+            {
+                Id      = model.CharacterId,
+                RealmId = model.RealmId
+            };
+
+            // the same character can be resolved more than once within a single request - without checking both
+            // caches first, the second resolution builds a redundant Character instance and crashes on the
+            // duplicate-key Add below instead of reusing the one already cached.
+            if (_characterCache.TryGetValue(identity, out Character existing))
+                return existing;
+
+            var identityName = new IdentityName
+            {
+                Name      = model.Name,
+                RealmName = model.RealmName
+            };
+
+            if (_characterNameCache.TryGetValue(identityName, out existing))
+                return existing;
+
             var character = _serviceProvider.GetRequiredService<Character>();
             character.Initialise(model);
-            _characterCache.Add(character.Identity, character);
-            _characterNameCache.Add(character.IdentityName, character);
+            _characterCache.Add(identity, character);
+            _characterNameCache.Add(identityName, character);
             return character;
         }
     }

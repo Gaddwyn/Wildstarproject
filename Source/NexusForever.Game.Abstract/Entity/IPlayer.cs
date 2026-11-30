@@ -1,16 +1,24 @@
-﻿using System.Numerics;
+﻿using System;
+using System.Numerics;
 using NexusForever.Database.Auth;
 using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
+using NexusForever.Game.Abstract.Challenges;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Map.Lock;
+using NexusForever.Game.Abstract.Pvp;
+using NexusForever.Game.Abstract.Reward;
 using NexusForever.Game.Abstract.Reputation;
+using NexusForever.Game.Abstract.Trade;
+using NexusForever.Game.Static.Crafting;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Option;
+using NexusForever.Game.Static.PVP;
+using NexusForever.Game.Static.Setting;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.Session;
 using NexusForever.Network.World.Message.Static;
@@ -31,7 +39,6 @@ namespace NexusForever.Game.Abstract.Entity
         Static.PlayerPath.Path Path { get; set; }
         DateTime PathActivatedTime { get; }
         InputSets InputKeySet { get; set; }
-        byte InnateIndex { get; set; }
 
         DateTime CreateTime { get; }
         double TimePlayedTotal { get; }
@@ -62,6 +69,8 @@ namespace NexusForever.Game.Abstract.Entity
         /// </summary>
         bool SignatureEnabled { get; }
 
+        PvPFlag PvPFlags { get; set; }
+
         IGameSession Session { get; }
 
         /// <summary>
@@ -72,6 +81,12 @@ namespace NexusForever.Game.Abstract.Entity
         IInventory Inventory { get; }
         ICurrencyManager CurrencyManager { get; }
         IPathManager PathManager { get; }
+        IChallengeManager ChallengeManager { get; }
+        IRewardTrackManager RewardTrackManager { get; }
+        ITaxiManager TaxiManager { get; }
+        IDiscoveryManager DiscoveryManager { get; }
+        IHazardManager HazardManager { get; }
+        ITradeskillManager TradeskillManager { get; }
         ITitleManager TitleManager { get; }
         ISpellManager SpellManager { get; }
         ICostumeManager CostumeManager { get; }
@@ -94,6 +109,44 @@ namespace NexusForever.Game.Abstract.Entity
         IResurrectionManager ResurrectionManager { get; }
 
         IVendorInfo SelectedVendorInfo { get; set; }
+
+        /// <summary>
+        /// TaxiNode id of the last taxi kiosk this player interacted with - the client's rapid transport
+        /// request only carries the requested destination, never the origin, so this is how the origin is resolved.
+        /// </summary>
+        uint? CurrentTaxiNode { get; set; }
+
+        /// <summary>
+        /// Accumulated additive vector position for the crafting discovery mini-game currently in progress.
+        /// </summary>
+        Vector2 CraftingVector { get; set; }
+        uint CraftingAdditiveCount { get; set; }
+        TradeskillType? CraftingTradeskill { get; set; }
+
+        /// <summary>
+        /// <see cref="IDuel"/> this <see cref="IPlayer"/> is currently a participant of, if any.
+        /// </summary>
+        IDuel Duel { get; }
+
+        /// <summary>
+        /// Set the <see cref="IDuel"/> this <see cref="IPlayer"/> is currently a participant of.
+        /// </summary>
+        void SetDuel(IDuel duel);
+
+        /// <summary>
+        /// Returns whether or not this <see cref="IPlayer"/> is currently ignoring incoming duel requests.
+        /// </summary>
+        bool IgnoreDuelRequests { get; set; }
+
+        /// <summary>
+        /// <see cref="ITrade"/> this <see cref="IPlayer"/> is currently a participant of, if any.
+        /// </summary>
+        ITrade Trade { get; }
+
+        /// <summary>
+        /// Set the <see cref="ITrade"/> this <see cref="IPlayer"/> is currently a participant of.
+        /// </summary>
+        void SetTrade(ITrade trade);
 
         /// <summary>
         /// Save <see cref="IPlayer"/> to database, invoke supplied <see cref="Action"/> once save is complete.
@@ -126,6 +179,26 @@ namespace NexusForever.Game.Abstract.Entity
         bool CanTeleport();
 
         /// <summary>
+        /// Bind <see cref="IPlayer"/> to the supplied bind point (transmat terminal), Recall - Transmat returns here.
+        /// </summary>
+        void SetBindPoint(ushort bindPointId, ushort worldId, Vector3 position);
+
+        /// <summary>
+        /// Return the world and position of the bind point, false if <see cref="IPlayer"/> has never bound.
+        /// </summary>
+        bool TryGetBindPoint(out ushort worldId, out Vector3 position);
+
+        /// <summary>
+        /// Return where leaving an instance takes <see cref="IPlayer"/>, where they left the open world, else their bind point, else null.
+        /// </summary>
+        IMapPosition GetOpenWorldReturnPosition();
+
+        /// <summary>
+        /// Return true if a kiosk of the supplied taxi node is visible and within range of <see cref="IPlayer"/>.
+        /// </summary>
+        bool IsNearTaxiNode(uint taxiNodeId, float range);
+
+        /// <summary>
         /// Teleport <see cref="IPlayer"/> to supplied location.
         /// </summary>
         void TeleportTo(ushort worldId, float x, float y, float z, IMapLock mapLock = null, TeleportReason reason = TeleportReason.Relocate);
@@ -141,14 +214,30 @@ namespace NexusForever.Game.Abstract.Entity
         void TeleportTo(IMapPosition mapPosition, TeleportReason reason = TeleportReason.Relocate);
 
         /// <summary>
-        /// Invoked when <see cref="IPlayer"/> teleport fails.
+        /// Show loading screen for supplied <see cref="IMapPosition"/>.
         /// </summary>
-        void OnTeleportToFailed(GenericError error);
+        void ShowLoadingScreen(IMapPosition position);
+
+        /// <summary>
+        /// Teleport <see cref="IPlayer"/> to supplied location.
+        /// </summary>
+        void TeleportToLocal(Vector3 position, bool showLoadingScreen = true, Action<Vector3> callback = null);
 
         /// <summary>
         /// Invoked when <see cref="IPlayer"/> has finished loading and is ready to enter world.
         /// </summary>
         void OnEnteredWorld();
+
+        /// <summary>
+        /// Invoked once, immediately after the next <see cref="OnEnteredWorld"/>, then cleared.
+        /// </summary>
+        /// <remarks>
+        /// Used to defer client-facing actions (eg. queueing a cinematic) that must not be sent while the
+        /// destination map/zone is still on the loading screen - queueing them immediately after
+        /// <see cref="TeleportTo(NexusForever.Game.Abstract.Map.IMapPosition,NexusForever.Game.Static.Entity.TeleportReason)"/>
+        /// races the client's own loading screen, since the teleport itself only completes asynchronously.
+        /// </remarks>
+        Action EnteredWorldCallback { get; set; }
 
         /// <summary>
         /// Make <see cref="IPlayer"/> sit on provided <see cref="IWorldEntity"/>.
@@ -164,9 +253,29 @@ namespace NexusForever.Game.Abstract.Entity
         void SendSystemMessage(string text);
 
         /// <summary>
+        /// Show the floating action bar of the supplied <see cref="ActionBarShortcutSetEntry"/> to <see cref="IPlayer"/>.
+        /// </summary>
+        void ShowFloatingActionBar(ushort shortcutSetId);
+
+        /// <summary>
+        /// Hide the floating action bar of the supplied <see cref="ActionBarShortcutSetEntry"/> from <see cref="IPlayer"/> if it is the one shown.
+        /// </summary>
+        void HideFloatingActionBar(ushort shortcutSetId);
+
+        /// <summary>
+        /// Returns the Spell4 of the supplied button of the floating action bar shown to <see cref="IPlayer"/> by a spell, 0 if there is none.
+        /// </summary>
+        uint GetFloatingBarSpell(byte index);
+
+        /// <summary>
         /// Returns whether this <see cref="IPlayer"/> is allowed to summon or be added to a vehicle.
         /// </summary>
         bool CanMount();
+
+        /// <summary>
+        /// Remember a mount that was summoned but is not on the map yet, <see cref="CanMount"/> refuses another summon until it is.
+        /// </summary>
+        void SetPendingMount(IMountEntity mount);
 
         /// <summary>
         /// Dismounts this <see cref="IPlayer"/> from a vehicle that it's attached to

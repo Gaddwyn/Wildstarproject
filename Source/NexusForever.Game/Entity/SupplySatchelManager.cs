@@ -194,6 +194,31 @@ namespace NexusForever.Game.Entity
                 return false;
         }
 
+        /// <summary>
+        /// Returns the amount in the satchel of the material of the supplied item (Item2 id), 0 if the item is not a material of the satchel.
+        /// </summary>
+        public uint GetAmountByItemId(uint itemId)
+        {
+            TradeskillMaterialEntry entry = GameTableManager.Instance.TradeskillMaterial.Entries.FirstOrDefault(i => i.Item2IdStatRevolution == itemId);
+            if (entry == null)
+                return 0u;
+
+            return tradeskillMaterials.TryGetValue((ushort)entry.Id, out ITradeskillMaterial material) ? material.Amount : 0u;
+        }
+
+        /// <summary>
+        /// Remove the amount from the material of the supplied item (Item2 id), returns false (and removes nothing) if the satchel does not hold that much.
+        /// </summary>
+        public bool RemoveAmountByItemId(uint itemId, uint amount)
+        {
+            TradeskillMaterialEntry entry = GameTableManager.Instance.TradeskillMaterial.Entries.FirstOrDefault(i => i.Item2IdStatRevolution == itemId);
+            if (entry == null || !tradeskillMaterials.TryGetValue((ushort)entry.Id, out ITradeskillMaterial material) || material.Amount < amount)
+                return false;
+
+            RemoveAmount((ushort)entry.Id, amount);
+            return true;
+        }
+
         private void SendSupplySatchelStackUpdate(ushort materialId)
         {
             player.Session.EnqueueMessageEncrypted(new ServerSupplySatchelUpdate

@@ -5,6 +5,7 @@ using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Character;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Character;
+using NexusForever.Network.World.Message.Model.Guild;
 using NetworkGuildMember = NexusForever.Network.World.Message.Model.Guild.GuildMember;
 
 namespace NexusForever.Game.Guild
@@ -63,6 +64,24 @@ namespace NexusForever.Game.Guild
         private int communityPlotReservation;
 
         private GuildMemberSaveMask saveMask;
+
+        /// <summary>
+        /// Returns the total guild bank money this member has withdrawn since the last daily reset.
+        /// </summary>
+        public ulong BankMoneyWithdrawnToday
+        {
+            get
+            {
+                ResetDailyWithdrawalsIfNewDay();
+                return bankMoneyWithdrawnToday;
+            }
+        }
+        private ulong bankMoneyWithdrawnToday;
+
+        // in-memory only - resets on server restart as well as daily, real WildStar bank withdrawal limits are a
+        // rarely-hit edge case rather than something that needs to survive a restart to remain correct
+        private readonly uint[] bankTabWithdrawCountToday = new uint[10];
+        private DateTime lastWithdrawalResetUtc = DateTime.UtcNow;
 
         /// <summary>
         /// Returns if <see cref="IGuildMember"/> is enqueued to be saved to the database.
@@ -192,6 +211,51 @@ namespace NexusForever.Game.Guild
                 saveMask |= GuildMemberSaveMask.Delete;
             else
                 saveMask &= ~GuildMemberSaveMask.Delete;
+        }
+
+        /// <summary>
+        /// Record a guild bank money withdrawal of <paramref name="amount"/> against today's rolling total,
+        /// resetting the daily counters first if the day has changed since the last recorded withdrawal.
+        /// </summary>
+        public void RecordBankMoneyWithdrawal(ulong amount)
+        {
+            ResetDailyWithdrawalsIfNewDay();
+            bankMoneyWithdrawnToday += amount;
+        }
+
+        /// <summary>
+        /// Record a guild bank item withdrawal from the supplied bank tab against today's rolling counters,
+        /// resetting the daily counters first if the day has changed since the last recorded withdrawal.
+        /// </summary>
+        public void RecordBankTabWithdrawal(byte tabIndex)
+        {
+            ResetDailyWithdrawalsIfNewDay();
+            if (tabIndex < bankTabWithdrawCountToday.Length)
+                bankTabWithdrawCountToday[tabIndex]++;
+        }
+
+        /// <summary>
+        /// Build a <see cref="GuildWithdrawlInfo"/> reflecting this member's current daily withdrawal totals.
+        /// </summary>
+        public GuildWithdrawlInfo BuildWithdrawlInfo()
+        {
+            ResetDailyWithdrawalsIfNewDay();
+            return new GuildWithdrawlInfo
+            {
+                BankMoneyWithdrawnToday = bankMoneyWithdrawnToday,
+                BankTabWithdrawCount    = (uint[])bankTabWithdrawCountToday.Clone()
+            };
+        }
+
+        private void ResetDailyWithdrawalsIfNewDay()
+        {
+            DateTime now = DateTime.UtcNow;
+            if (now.Date == lastWithdrawalResetUtc.Date)
+                return;
+
+            bankMoneyWithdrawnToday = 0;
+            Array.Clear(bankTabWithdrawCountToday);
+            lastWithdrawalResetUtc = now;
         }
     }
 }

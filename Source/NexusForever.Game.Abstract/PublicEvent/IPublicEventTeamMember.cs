@@ -15,6 +15,11 @@ namespace NexusForever.Game.Abstract.PublicEvent
         void Initialise(IPlayer player);
 
         /// <summary>
+        /// Return the <see cref="IPlayer"/> for this <see cref="IPublicEventTeamMember"/>, or null if they've since disconnected.
+        /// </summary>
+        IPlayer GetPlayer();
+
+        /// <summary>
         /// Update <see cref="PublicEventStat"/> with supplied value.
         /// </summary>
         void UpdateStat(PublicEventStat stat, uint value);

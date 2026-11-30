@@ -99,6 +99,10 @@ namespace NexusForever.AuthServer.Network.Message.Handler
                         .ToList()
                 });
 
+                // the world server needs it to send text in the language of the client
+                session.Events.EnqueueEvent(new TaskEvent(databaseManager.GetDatabase<AuthDatabase>().UpdateAccountClientLanguage(account.Id, (byte)helloAuth.Language),
+                    () => { }));
+
                 byte[] sessionKey = RandomProvider.GetBytes(16u);
 
                 account.SessionKey = Convert.ToHexString(sessionKey);

@@ -35,9 +35,20 @@ namespace NexusForever.Game.Abstract.Entity
         uint GetInventorySlotsRemaining(InventoryLocation location);
 
         /// <summary>
+        /// Return whether all of the supplied items (item id and count) fit in <see cref="InventoryLocation.Inventory"/>: the room that is left in the stacks that exist
+        /// and the free bag indexes for the rest (plus the supplied number of slots that are about to be freed).
+        /// </summary>
+        bool HasRoomFor(IEnumerable<(uint ItemId, uint Count)> items, uint extraSlots = 0u);
+
+        /// <summary>
         /// Returns if the count of items with id exists in <see cref="InventoryLocation.Inventory"/>.
         /// </summary>
         bool HasItemCount(uint itemId, uint count);
+
+        /// <summary>
+        /// Returns the count of items with id in <see cref="InventoryLocation.Inventory"/>.
+        /// </summary>
+        uint GetItemCount(uint itemId);
 
         /// <summary>
         /// Return <see cref="IItem"/> at supplied <see cref="ItemLocation"/>.
@@ -65,14 +76,16 @@ namespace NexusForever.Game.Abstract.Entity
         IItem SpellCreate(Spell4BaseEntry spell4BaseEntry, ItemUpdateReason reason = ItemUpdateReason.NoReason);
 
         /// <summary>
-        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack.
+        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack. Returns the
+        /// portion of <paramref name="count"/> that didn't fit (0 if everything was created).
         /// </summary>
-        void ItemCreate(InventoryLocation location, uint itemId, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0);
+        uint ItemCreate(InventoryLocation location, uint itemId, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0);
 
         /// <summary>
-        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack.
+        /// Create a new <see cref="IItem"/> in the first available inventory bag index or stack. Returns the
+        /// portion of <paramref name="count"/> that didn't fit (0 if everything was created).
         /// </summary>
-        void ItemCreate(InventoryLocation location, IItemInfo info, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0);
+        uint ItemCreate(InventoryLocation location, IItemInfo info, uint count, ItemUpdateReason reason = ItemUpdateReason.NoReason, uint charges = 0);
 
         /// <summary>
         /// Returns if <see cref="IItem"/> can be moved to supplied <see cref="ItemLocation"/>.
@@ -118,6 +131,11 @@ namespace NexusForever.Game.Abstract.Entity
         /// Add <see cref="IItem"/> in the first available bag index for the given <see cref="InventoryLocation"/> .
         /// </summary>
         void AddItem(IItem item, InventoryLocation location, ItemUpdateReason reason = ItemUpdateReason.NoReason);
+
+        /// <summary>
+        /// Returns whether <see cref="IItem"/> can be used: it has a charge or a stack left, or it is a re-usable item.
+        /// </summary>
+        bool CanItemUse(IItem item);
 
         /// <summary>
         /// Apply stack updates and deletion to <see cref="IItem"/> on use

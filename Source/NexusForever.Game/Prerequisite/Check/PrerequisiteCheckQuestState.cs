@@ -23,12 +23,16 @@ namespace NexusForever.Game.Prerequisite.Check
 
         public bool Meets(IPlayer player, PrerequisiteComparison comparison, uint value, uint objectId, IPrerequisiteParameters parameters)
         {
+            // a quest the player has no record of has no state, the client data treats that as QuestState.Unknown (eg. prerequisite 18407
+            // "quest 8784 state is 0 or 1" is how the Elderoot Refuge defenders are shown before the offensive)
+            QuestState state = player.QuestManager.GetQuestState((ushort)objectId) ?? QuestState.Unknown;
+
             switch (comparison)
             {
                 case PrerequisiteComparison.Equal:
-                    return player.QuestManager.GetQuestState((ushort)objectId) == (QuestState)value;
+                    return state == (QuestState)value;
                 case PrerequisiteComparison.NotEqual:
-                    return player.QuestManager.GetQuestState((ushort)objectId) != (QuestState)value;
+                    return state != (QuestState)value;
                 default:
                     log.LogWarning($"Unhandled PrerequisiteComparison {comparison} for {PrerequisiteType.QuestState}!");
                     return false;

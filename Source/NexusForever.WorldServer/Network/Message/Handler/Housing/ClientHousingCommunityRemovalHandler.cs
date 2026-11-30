@@ -1,5 +1,4 @@
 ﻿using System;
-using NexusForever.Game;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map.Instance;
@@ -8,7 +7,9 @@ using NexusForever.Game.Static.Guild;
 using NexusForever.Game.Static.Housing;
 using NexusForever.Network;
 using NexusForever.Network.Message;
+using NexusForever.Network.World.Message.Model.Housing;
 using NexusForever.Network.World.Message.Model;
+using NexusForever.Shared;
 
 namespace NexusForever.WorldServer.Network.Message.Handler.Housing
 {
@@ -44,7 +45,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Housing
             if (entrance == null)
                 throw new InvalidOperationException();
 
-            IResidenceChild child = community.Residence.GetChild(session.Player.CharacterId);
+            IResidenceChild child = community.Residence.GetChild(session.Player.Identity);
             if (child == null)
                 throw new InvalidOperationException();
 

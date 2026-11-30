@@ -39,12 +39,18 @@ namespace NexusForever.Database.World
         private IQueryable<EntityModel> EntitiesInclude(IQueryable<EntityModel> entities)
         {
             return entities
+                .Include(e => e.EntityEmote)
                 .Include(e => e.EntityEvent)
+                .Include(e => e.EntityProperty)
+                .Include(e => e.EntityScript)
                 .Include(e => e.EntitySpline)
+                .Include(e => e.EntityScript)
+                .Include(e => e.EntityProperty)
+                .Include(e => e.EntityStat)
                 .Include(e => e.EntityVendor)
                 .Include(e => e.EntityVendorCategory)
-                .Include(e => e.EntityVendorItem)
-                .Include(e => e.EntityStat);
+                .Include(e => e.EntityVendorItem);
+                
         }
 
         public ImmutableList<EntityModel> GetEntities(ushort world)
@@ -106,6 +112,60 @@ namespace NexusForever.Database.World
             return context.Disable.ToImmutableList();
         }
 
+        public ImmutableList<CreatureInfoPropertyModel> GetCreatureInfoProperties(uint creatureId)
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureInfoProperty
+                .AsNoTracking()
+                .Where(m => m.CreatureId == creatureId)
+                .ToImmutableList();
+        }
+
+        public ImmutableList<CreatureInfoStatModel> GetCreatureInfoStats(uint creatureId)
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureInfoStat
+                .AsNoTracking()
+                .Where(m => m.CreatureId == creatureId)
+                .ToImmutableList();
+        }
+
+        /// <summary>
+        /// Return every <see cref="CreatureInfoPropertyModel"/> in the database, for callers that want to
+        /// cache the full set keyed by creature id rather than querying per creature.
+        /// </summary>
+        public ImmutableList<CreatureInfoPropertyModel> GetAllCreatureInfoProperties()
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureInfoProperty
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        /// <summary>
+        /// Return every <see cref="CreatureInfoStatModel"/> in the database, for callers that want to cache
+        /// the full set keyed by creature id rather than querying per creature.
+        /// </summary>
+        public ImmutableList<CreatureInfoStatModel> GetAllCreatureInfoStats()
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureInfoStat
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        /// <summary>
+        /// Return every <see cref="CreatureSpellModel"/> in the database, for callers that want to cache
+        /// the full set keyed by creature id rather than querying per creature.
+        /// </summary>
+        public ImmutableList<CreatureSpellModel> GetAllCreatureSpells()
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureSpell
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
         public ImmutableList<StoreCategoryModel> GetStoreCategories()
         {
             using var context = new WorldContext(config);
@@ -127,12 +187,61 @@ namespace NexusForever.Database.World
                 .ToImmutableList();
         }
 
+        public ImmutableList<LootTableModel> GetLootTables()
+        {
+            using var context = new WorldContext(config);
+            return context.LootTable
+                .Include(e => e.LootTableItem)
+                .AsSplitQuery()
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        public ImmutableList<CreatureLootModel> GetCreatureLoot()
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureLoot
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
         public ImmutableList<MapEntranceModel> GetMapEntrances()
         {
             using var context = new WorldContext(config);
             return context.MapEntrance
                 .AsNoTracking()
                 .ToImmutableList();
+        }
+
+        public ImmutableList<CreatureInfoPropertyModel> GetCreateInfoProperties()
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureInfoProperty
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        public ImmutableList<CreatureInfoStatModel> GetCreateInfoStats()
+        {
+            using var context = new WorldContext(config);
+            return context.CreatureInfoStat
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        public ImmutableList<WorldZoneOverrideModel> GetWorldZoneOverrides()
+        {
+            using var context = new WorldContext(config);
+            return context.WorldZoneOverride
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        public void WorldZoneOverrideCreate(WorldZoneOverrideModel model)
+        {
+            using var context = new WorldContext(config);
+            context.Add(model);
+            context.SaveChanges();
         }
     }
 }

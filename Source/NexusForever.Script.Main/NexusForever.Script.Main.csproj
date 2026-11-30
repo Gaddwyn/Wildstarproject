@@ -8,6 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- expedition's first-pass "Navigating Nexus" tutorial scripts: they attach to the same entities (by name) as
+         the New Player Experience scripts in Script.Instance, which would make both fire and double-progress
+         objectives. Files are kept for reference; remove this exclusion (and the Instance equivalents) to switch. -->
+    <Compile Remove="Tutorial\Script\Part1\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NexusForever.Game.Abstract\NexusForever.Game.Abstract.csproj" />
     <ProjectReference Include="..\NexusForever.Script\NexusForever.Script.csproj" />
   </ItemGroup>

@@ -25,6 +25,7 @@ namespace NexusForever.Game.Account
     {
         public uint Id { get; private set; }
         public string Email { get; private set; }
+        public Language ClientLanguage { get; private set; } = Language.English;
 
         public IAccountRBACManager RbacManager { get; private set; }
         public IGenericUnlockManager GenericUnlockManager { get; private set; }
@@ -49,6 +50,9 @@ namespace NexusForever.Game.Account
             Id      = model.Id;
             Email   = model.Email;
             Session = session;
+
+            if (Enum.IsDefined(typeof(Language), (int)model.ClientLanguage))
+                ClientLanguage = (Language)model.ClientLanguage;
 
             RbacManager           = new AccountRBACManager(this, model);
             GenericUnlockManager  = new GenericUnlockManager(this, model);

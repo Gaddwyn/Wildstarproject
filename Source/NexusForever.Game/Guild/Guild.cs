@@ -29,6 +29,7 @@ namespace NexusForever.Game.Guild
 
         public IGuildStandard Standard { get; set; }
         public IGuildAchievementManager AchievementManager { get; private set; }
+        public IGuildBank Bank { get; private set; }
 
         public string MessageOfTheDay
         {
@@ -75,6 +76,9 @@ namespace NexusForever.Game.Guild
             messageOfTheDay    = model.GuildData.MessageOfTheDay;
             additionalInfo     = model.GuildData.AdditionalInfo;
 
+            Bank = new GuildBank(model.Id);
+            Bank.Initialise(model);
+
             base.Initialise(model);
         }
 
@@ -89,6 +93,8 @@ namespace NexusForever.Game.Guild
             additionalInfo     = "";
 
             Initialise(name, leaderRankName, councilRankName, memberRankName);
+
+            Bank = new GuildBank(Id);
         }
 
         protected override void Save(CharacterContext context, GuildBaseSaveMask baseSaveMask)
@@ -102,12 +108,14 @@ namespace NexusForever.Game.Guild
                     MessageOfTheDay      = MessageOfTheDay,
                     BackgroundIconPartId = (ushort)Standard.BackgroundIcon.GuildStandardPartEntry.Id,
                     ForegroundIconPartId = (ushort)Standard.ForegroundIcon.GuildStandardPartEntry.Id,
-                    ScanLinesPartId      = (ushort)Standard.ScanLines.GuildStandardPartEntry.Id
+                    ScanLinesPartId      = (ushort)Standard.ScanLines.GuildStandardPartEntry.Id,
+                    BankMoney            = Bank.Money
                 });
             }
-
-            if (saveMask != GuildSaveMask.None)
+            else if (saveMask != GuildSaveMask.None || Bank.IsMoneyDirty)
             {
+                // all fields backed by guild_guild_data must be attached/modified together here,
+                // GuildBank.Save() only handles bank tabs/items to avoid attaching this row twice in one cycle
                 var model = new GuildDataModel
                 {
                     Id = Id
@@ -126,9 +134,17 @@ namespace NexusForever.Game.Guild
                     entity.Property(p => p.AdditionalInfo).IsModified = true;
                 }
 
+                if (Bank.IsMoneyDirty)
+                {
+                    model.BankMoney = Bank.Money;
+                    entity.Property(p => p.BankMoney).IsModified = true;
+                    Bank.ClearMoneyDirty();
+                }
+
                 saveMask = GuildSaveMask.None;
             }
 
+            Bank.Save(context);
             AchievementManager.Save(context);
         }
 
@@ -144,6 +160,9 @@ namespace NexusForever.Game.Guild
                 GuildStandard     = Standard.Build(),
                 MemberCount       = (uint)members.Count,
                 OnlineMemberCount = (uint)onlineMembers.Count,
+                Money             = Bank.Money,
+                BankTabCount      = Bank.TabCount,
+                BankTabNames      = BuildBankTabNames().ToList(),
                 GuildInfo =
                 {
                     MessageOfTheDay         = MessageOfTheDay,

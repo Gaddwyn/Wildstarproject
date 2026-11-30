@@ -41,8 +41,7 @@ namespace NexusForever.Server.Character.Game.Character
                 if (apiModel == null)
                     return null;
 
-                databaseModel = apiModel.ToDatabaseCharacter();
-                _repository.AddCharacter(databaseModel);
+                databaseModel = await _repository.AddCharacterAsync(apiModel.ToDatabaseCharacter());
             }
 
             var character = _serviceProvider.GetRequiredService<Character>();

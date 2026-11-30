@@ -3,6 +3,7 @@ using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Static.Entity;
+using NexusForever.Game.Static.Quest;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model;
@@ -86,6 +87,8 @@ namespace NexusForever.Game.Entity
                 throw new ArgumentNullException();
 
             CurrencyAddAmount(currencyEntry, amount, isLoot);
+
+            player.QuestManager.ObjectiveUpdate(QuestObjectiveType.EarnCurrency, (uint)currencyId, (uint)amount);
         }
 
         private void CurrencyAddAmount(CurrencyTypeEntry currencyEntry, ulong amount, bool isLoot = false)

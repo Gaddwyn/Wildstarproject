@@ -7,8 +7,8 @@ namespace NexusForever.Network.World.Message.Model.Guild
     [Message(GameMessageOpcode.ServerGuildBankWithdraw)]
     public class ServerGuildBankWithdraw : IWritable
     {
-        public Identity GuildIdentity { get; private set; }
-        public GuildWithdrawlInfo WithdrawlInfo { get; private set; }
+        public Identity GuildIdentity { get; set; }
+        public GuildWithdrawlInfo WithdrawlInfo { get; set; }
 
         public void Write(GamePacketWriter writer)
         {

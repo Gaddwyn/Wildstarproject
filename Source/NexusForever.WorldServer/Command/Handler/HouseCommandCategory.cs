@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using NexusForever.Game;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map.Lock;
@@ -9,6 +8,7 @@ using NexusForever.Game.Static.RBAC;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.GameTable.Text.Search;
+using NexusForever.Shared;
 using NexusForever.WorldServer.Command.Context;
 using NexusForever.WorldServer.Command.Static;
 
@@ -76,7 +76,10 @@ namespace NexusForever.WorldServer.Command.Handler
             if (residence == null)
             {
                 if (name == null)
-                    residence = GlobalResidenceManager.Instance.CreateResidence(target);
+                {
+                    target.ResidenceManager.CreateResidence();
+                    residence = target.ResidenceManager.Residence;
+                }
                 else
                 {
                     context.SendMessage("A residence for that character doesn't exist!");

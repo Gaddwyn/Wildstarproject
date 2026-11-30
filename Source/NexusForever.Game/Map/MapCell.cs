@@ -44,8 +44,20 @@ namespace NexusForever.Game.Map
 
         public void Update(double lastTick)
         {
+            // isolate each entity's update - one entity throwing (eg. a NPC with a bad spell/proxy data
+            // reference) must not abort every other entity's update for the rest of this map's tick, which
+            // otherwise starves the whole map (including players still streaming in) every single tick
             foreach (IGridEntity entity in entities)
-                entity.Update(lastTick);
+            {
+                try
+                {
+                    entity.Update(lastTick);
+                }
+                catch (Exception ex)
+                {
+                    log.Error(ex, $"Exception occured updating entity {entity.Guid}!");
+                }
+            }
         }
 
         /// <summary>

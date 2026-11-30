@@ -8,6 +8,7 @@
         public ushort BackgroundIconPartId { get; set; }
         public ushort ForegroundIconPartId { get; set; }
         public ushort ScanLinesPartId { get; set; }
+        public ulong BankMoney { get; set; }
 
         public GuildModel Guild { get; set; }
     }

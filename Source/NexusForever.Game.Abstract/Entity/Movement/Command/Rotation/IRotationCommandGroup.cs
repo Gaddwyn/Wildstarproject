@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using NexusForever.Game.Abstract.Entity.Movement.Command.Position;
+using NexusForever.Game.Static.Entity.Movement.Spline;
 
 namespace NexusForever.Game.Abstract.Entity.Movement.Command.Rotation
 {
@@ -23,12 +24,12 @@ namespace NexusForever.Game.Abstract.Entity.Movement.Command.Rotation
         /// <summary>
         /// Set rotation to the interpolated value between the supplied times and rotations.
         /// </summary>
-        void SetRotationKeys(List<uint> times, List<Vector3> rotations);
+        void SetRotationKeys(List<uint> times, List<Vector3> rotations, Action callback = null);
 
         /// <summary>
-        /// NYI
+        /// Set rotation to follow the rotation of the nodes of the supplied spline with <see cref="SplineMode"/> and speed.
         /// </summary>
-        void SetRotationSpline();
+        void SetRotationSpline(ushort splineId, SplineMode mode, float speed);
 
         /// <summary>
         /// NYI

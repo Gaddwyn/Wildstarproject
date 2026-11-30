@@ -62,6 +62,11 @@ namespace NexusForever.IO.Map
             return cells.TryGetValue(hash, out MapFileCell cell) ? cell : null;
         }
 
+        /// <summary>
+        /// Diagnostic accessor for the raw <see cref="MapFileCell"/> at the supplied position.
+        /// </summary>
+        public MapFileCell GetCellForDiagnostics(Vector3 vector) => GetCell(vector);
+
         public IEnumerator<MapFileCell> GetEnumerator()
         {
             return cells.Values.GetEnumerator();

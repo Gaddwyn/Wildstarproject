@@ -32,10 +32,10 @@ namespace NexusForever.Server.ChatServer.Character
         /// Add a character to the local database.
         /// </summary>
         /// <param name="character">Character model to save to local character database.</param>
-        public Character AddCharacter(CharacterModel character)
+        public async Task<Character> AddCharacterAsync(CharacterModel character)
         {
-            _repository.AddCharacter(character);
-            return InitialiseCharacter(character);
+            CharacterModel persisted = await _repository.AddCharacterAsync(character);
+            return InitialiseCharacter(persisted);
         }
 
         /// <summary>
@@ -73,11 +73,11 @@ namespace NexusForever.Server.ChatServer.Character
             if (databaseModel != null)
                 return InitialiseCharacter(databaseModel);
 
-            API.Model.Character.Character apiModel = await _apiClient.GetCharacterAsync(identity.ToAPIdentity());
+            API.Model.Character.Character apiModel = await _apiClient.GetCharacterAsync(identity.ToAPIIdentity());
             if (apiModel == null)
                 return null;
 
-            return AddCharacter(apiModel.ToDatabaseCharacter());
+            return await AddCharacterAsync(apiModel.ToDatabaseCharacter());
         }
 
         /// <summary>
@@ -100,15 +100,37 @@ namespace NexusForever.Server.ChatServer.Character
             if (apiModel == null)
                 return null;
 
-            return AddCharacter(apiModel.ToDatabaseCharacter());
+            return await AddCharacterAsync(apiModel.ToDatabaseCharacter());
         }
 
         private Character InitialiseCharacter(CharacterModel model)
         {
+            var identity = new Identity
+            {
+                Id      = model.CharacterId,
+                RealmId = model.RealmId
+            };
+
+            // the same character can be resolved more than once within a single request (eg. once directly by
+            // identity, once again via a channel member or other lookup) - without checking both caches first,
+            // the second resolution builds a redundant Character instance and crashes on the duplicate-key Add
+            // below instead of reusing the one already cached.
+            if (_characterCache.TryGetValue(identity, out Character existing))
+                return existing;
+
+            var identityName = new IdentityName
+            {
+                Name      = model.Name,
+                RealmName = model.RealmName
+            };
+
+            if (_characterNameCache.TryGetValue(identityName, out existing))
+                return existing;
+
             var character = _serviceProvider.GetRequiredService<Character>();
             character.Initialise(model);
-            _characterCache.Add(character.Identity, character);
-            _characterNameCache.Add(character.IdentityName, character);
+            _characterCache.Add(identity, character);
+            _characterNameCache.Add(identityName, character);
             return character;
         }
     }

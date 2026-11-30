@@ -24,8 +24,10 @@ namespace NexusForever.Script.Watcher
                 Path                  = path,
                 Filter                = "*.cs",
                 IncludeSubdirectories = true,
-                NotifyFilter          = NotifyFilters.Attributes | NotifyFilters.CreationTime | NotifyFilters.DirectoryName
-                    | NotifyFilters.FileName | NotifyFilters.LastAccess | NotifyFilters.LastWrite | NotifyFilters.Security | NotifyFilters.Size,
+                // only real modifications: LastAccess/Attributes/Security also fire when a file is merely read, scanned or indexed (editor,
+                // antivirus, grep), which triggered pointless script reloads that then failed while the files were in use
+                NotifyFilter          = NotifyFilters.CreationTime | NotifyFilters.DirectoryName | NotifyFilters.FileName
+                    | NotifyFilters.LastWrite | NotifyFilters.Size,
             };
 
             watcher.Changed += RaiseEvent;

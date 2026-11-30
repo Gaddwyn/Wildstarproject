@@ -1,4 +1,5 @@
-﻿using NexusForever.Game.Abstract.Entity;
+﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Spell;
 using NexusForever.GameTable;
@@ -14,13 +15,16 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Item
     {
         #region Dependency Injection
 
+        private readonly ILogger<ClientItemUseHandler> log;
         private readonly IGameTableManager gameTableManager;
         private readonly IPrerequisiteManager prerequisiteManager;
 
         public ClientItemUseHandler(
+            ILogger<ClientItemUseHandler> log,
             IGameTableManager gameTableManager,
             IPrerequisiteManager prerequisiteManager)
         {
+            this.log                 = log;
             this.gameTableManager    = gameTableManager;
             this.prerequisiteManager = prerequisiteManager;
         }
@@ -45,12 +49,21 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Item
                     return;
                 }
 
-                if (session.Player.Inventory.ItemUse(item))
+                if (session.Player.Inventory.CanItemUse(item))
                 {
+                    log.LogDebug($"{session.Player.Name} used item {item.Id}, spell {itemSpecial.Spell4IdOnActivate}, target {itemUse.TargetUnitId}, position {itemUse.Position?.Vector}.");
+
                     session.Player.CastSpell(itemSpecial.Spell4IdOnActivate, new SpellParameters
                     {
                         PrimaryTargetId = itemUse.TargetUnitId,
-                        Position        = itemUse.Position
+                        TargetPosition  = itemUse.Position,
+
+                        // the charge is taken when the spell goes off: a cast that fails (a cooldown...) or is interrupted costs nothing
+                        ExecuteAction   = _ =>
+                        {
+                            if (session.Player.Inventory.GetItem(item.Location, item.BagIndex) == item)
+                                session.Player.Inventory.ItemUse(item);
+                        }
                     });
                 }
             }

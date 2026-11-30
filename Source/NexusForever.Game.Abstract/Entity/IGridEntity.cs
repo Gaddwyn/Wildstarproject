@@ -21,13 +21,33 @@ namespace NexusForever.Game.Abstract.Entity
         bool InWorld { get; }
 
         /// <summary>
+        /// Determines if the <see cref="IGridEntity"/> is pending removal from the <see cref="IBaseMap"/>.
+        /// </summary>
+        bool PendingRemoval { get; }
+
+        /// <summary>
         /// Distance between <see cref="IGridEntity"/> and a <see cref="IMapGrid"/> for activation.
         /// </summary>
         float ActivationRange { get; }
 
         float? RangeCheck { get; }
 
+        /// <summary>
+        /// Run <see cref="Action"/> on the entity in a thread-safe manner on the world thread.
+        /// </summary>
+        /// <param name="action">Action to run on the world thread.</param>
+        Task SynchroniseAsync(Action action);
+
+        /// <summary>
+        /// Run <see cref="Func{T}"/> on the entity in a thread-safe manner on the world thread.
+        /// </summary>
+        /// <param name="func">Function to run on the world thread.</param>
         Task<T> SynchroniseAsync<T>(Func<T> func);
+
+        /// <summary>
+        /// Initialise <see cref="IGridEntity"/>
+        /// </summary>
+        void Initialise();
 
         /// <summary>
         /// Invoke <see cref="Action{T}"/> against <see cref="IGridEntity"/> script collection.
@@ -35,14 +55,29 @@ namespace NexusForever.Game.Abstract.Entity
         void InvokeScriptCollection<T>(Action<T> action);
 
         /// <summary>
+        /// Invoke <see cref="Func{TIn, TOut}"/> against <see cref="IGridEntity"/> script collection.
+        /// </summary>
+        TOut? InvokeScriptCollection<TOut, TIn>(Func<TIn, TOut> func) where TOut : struct;
+
+        /// <summary>
+        /// Enqueue <see cref="IGridEntity"/> for addition to the <see cref="IBaseMap"/>.
+        /// </summary>
+        void AddToMap(IBaseMap map, Vector3 position, OnAddDelegate callback = null);
+
+        /// <summary>
         /// Enqueue <see cref="IGridEntity"/> for removal from the <see cref="IBaseMap"/>.
         /// </summary>
-        void RemoveFromMap();
+        void RemoveFromMap(OnRemoveDelegate callback = null);
 
         /// <summary>
         /// Enqueue <see cref="IGridEntity"/> for relocation on the <see cref="IBaseMap"/>.
         /// </summary>
-        void Relocate(Vector3 position);
+        void RelocateOnMap(Vector3 position, OnRelocateDelegate callback = null);
+
+        /// <summary>
+        /// Enqueue <see cref="IGridEntity"/> for visibility update on the <see cref="IBaseMap"/>.
+        /// </summary>
+        void VisibilityUpdate();
 
         /// <summary>
         /// Invoked when <see cref="IGridEntity"/> is enqueued to be added to <see cref="IBaseMap"/>.
@@ -50,39 +85,13 @@ namespace NexusForever.Game.Abstract.Entity
         void OnEnqueueAddToMap();
 
         /// <summary>
-        /// Invoked when <see cref="IGridEntity"/> is added to <see cref="IBaseMap"/>.
-        /// </summary>
-        void OnAddToMap(IBaseMap map, uint guid, Vector3 vector);
-
-        /// <summary>
         /// Invoked when <see cref="IGridEntity"/> is enqueued to be removed from <see cref="IBaseMap"/>.
         /// </summary>
         void OnEnqueueRemoveFromMap();
 
-        /// <summary>
-        /// Invoked when <see cref="IGridEntity"/> is removed from <see cref="IBaseMap"/>.
-        /// </summary>
-        void OnRemoveFromMap();
+        void AddVisionEntity(IGridEntity entity);
 
-        /// <summary>
-        /// Invoked when <see cref="IGridEntity"/> is relocated.
-        /// </summary>
-        void OnRelocate(Vector3 vector);
-
-        /// <summary>
-        /// Returns if <see cref="IGridEntity"/> can see supplied <see cref="IGridEntity"/>.
-        /// </summary>
-        bool CanSeeEntity(IGridEntity entity);
-
-        /// <summary>
-        /// Add tracked <see cref="IGridEntity"/> that is in vision range.
-        /// </summary>
-        void AddVisible(IGridEntity entity);
-
-        /// <summary>
-        /// Remove tracked <see cref="IGridEntity"/> that is no longer in vision range.
-        /// </summary>
-        void RemoveVisible(IGridEntity entity);
+        void RemoveVisionEntity(IGridEntity entity);
 
         /// <summary>
         /// Return visible <see cref="IGridEntity"/> by supplied guid.
@@ -98,6 +107,17 @@ namespace NexusForever.Game.Abstract.Entity
         /// Return visible <see cref="IPlayer"/> by supplied identity.
         /// </summary>
         IPlayer GetVisiblePlayer(Identity identity);
+
+        /// <summary>
+        /// Keep the supplied <see cref="IGridEntity"/> in the vision of this <see cref="IGridEntity"/> wherever it goes (it is not removed when it gets out of the vision range of the map), until
+        /// <see cref="UnpinVision"/> or until either is removed from the map. For an entity that flies away along a spline of the client in a cinematic.
+        /// </summary>
+        void PinVision(IGridEntity entity);
+
+        /// <summary>
+        /// Stop keeping the entity with the supplied guid in the vision of this <see cref="IGridEntity"/> (see <see cref="PinVision"/>).
+        /// </summary>
+        void UnpinVision(uint guid);
 
         /// <summary>
         /// Set range check for <see cref="IGridEntity"/>.

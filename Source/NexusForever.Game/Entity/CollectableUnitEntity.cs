@@ -1,30 +1,73 @@
-﻿using NexusForever.Game.Abstract.Entity.Movement;
+﻿using NexusForever.Database.World.Model;
+using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Network.World.Entity.Model;
 using NexusForever.Network.World.Entity;
 using NexusForever.Game.Static.Entity;
+﻿using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
+using System.Numerics;
+using NexusForever.Game.Abstract.Entity.Creature;
+using NexusForever.Game.Abstract.Entity.Movement;
+using NexusForever.Game.Abstract.Entity.Stat;
+using NexusForever.Game.Abstract.Map;
+using NexusForever.Game.Settler;
+using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Static.Entity;
+using NexusForever.Network.World.Entity;
+using NexusForever.Network.World.Entity.Model;
 
 namespace NexusForever.Game.Entity
 {
-    public class CollectableUnitEntity : WorldEntity, ICollectableUnitEntity
+    public class CollectableUnitEntity : UnitEntity, ICollectableUnitEntity
     {
         public override EntityType Type => EntityType.CollectableUnit;
 
+        public byte QuestChecklistIdx { get; private set; }
+
         #region Dependency Injection
 
-        public CollectableUnitEntity(IMovementManager movementManager)
-            : base(movementManager)
+        private readonly IAssetManager assetManager;
+
+        public CollectableUnitEntity(
+            IMovementManager movementManager,
+            IEntitySummonFactory entitySummonFactory,
+            IStatUpdateManager<IUnitEntity> statUpdateManager,
+            ISpellFactory spellFactory,
+            IAssetManager assetManager)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
+            this.assetManager = assetManager;
+
+            statUpdateManager.Initialise(this);
         }
 
         #endregion
+
+        public override void Initialise(ICreatureInfo creatureInfo, EntityModel model)
+        {
+            base.Initialise(creatureInfo, model);
+            QuestChecklistIdx = model.QuestChecklistIdx;
+        }
+
+        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        {
+            // the nodes of the Settler resources are placed around the depots without a height of the ground, the terrain gives it
+            if (SettlerManager.IsResourceNode(CreatureId))
+            {
+                float? height = map.GetTerrainHeight(vector.X, vector.Z);
+                if (height.HasValue)
+                    vector = new Vector3(vector.X, height.Value, vector.Z);
+            }
+
+            base.OnAddToMap(map, guid, vector);
+        }
 
         protected override IEntityModel BuildEntityModel()
         {
             return new CollectableUnitEntityModel
             {
                 CreatureId = CreatureId,
-                QuestChecklistIdx = 0
+                QuestChecklistIdx = QuestChecklistIdx
             };
         }
     }

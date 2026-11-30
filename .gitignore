@@ -338,3 +338,8 @@ ASALocalRun/
 
 # Visual Studio profiling session file
 *.diagsession
+
+# Local-only files (Wildstarproject)
+.claude/
+Source/NexusForever.WorldServer/WorldServer.json
+Source/_DumpToolManifest/

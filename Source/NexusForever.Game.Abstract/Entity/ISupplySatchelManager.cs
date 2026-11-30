@@ -41,5 +41,15 @@ namespace NexusForever.Game.Abstract.Entity
         /// Returns whether there is enough of the given material
         /// </summary>
         bool CanAfford(ushort materialId, uint amount);
+
+        /// <summary>
+        /// Returns the amount in the satchel of the material of the supplied item (Item2 id), 0 if the item is not a material of the satchel.
+        /// </summary>
+        uint GetAmountByItemId(uint itemId);
+
+        /// <summary>
+        /// Remove the amount from the material of the supplied item (Item2 id), returns false (and removes nothing) if the satchel does not hold that much.
+        /// </summary>
+        bool RemoveAmountByItemId(uint itemId, uint amount);
     }
 }

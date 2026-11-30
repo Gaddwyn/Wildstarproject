@@ -1,6 +1,7 @@
 ﻿namespace NexusForever.Game.Abstract.Entity
 {
-    public interface ICollectableUnitEntity : IWorldEntity
+    public interface ICollectableUnitEntity : IUnitEntity
     {
+        byte QuestChecklistIdx { get; }
     }
 }

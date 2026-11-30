@@ -17,6 +17,11 @@ namespace NexusForever.Game.Abstract.Account
         uint Id { get; }
         string Email { get; }
 
+        /// <summary>
+        /// Language of the game client of the last login, English until there was one.
+        /// </summary>
+        Language ClientLanguage { get; }
+
         IAccountRBACManager RbacManager { get; }
         IGenericUnlockManager GenericUnlockManager { get; }
         IAccountCurrencyManager CurrencyManager { get; }
